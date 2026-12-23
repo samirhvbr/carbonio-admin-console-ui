@@ -1,0 +1,42 @@
+import {expect, type Locator, type Page} from '@playwright/test';
+import {appLocators} from '../Pages/BaseApplicationPage';
+
+export function headerMenu(page: Page) {
+  // No accessible name in shell: the header is not a banner landmark.
+  const mainContainer = page.locator('[data-testid="MainHeaderContainer"]');
+  // No accessible name in shell: the New dropdown has no menu role; its entries are plain text.
+  const dropdownContainer = page.locator(appLocators.dropdownLocator);
+
+  // No accessible name in shell: the arrow button next to "New" has no name.
+  const newItemMenuButton = mainContainer.locator('button[data-testid="NewItemButton"] + button');
+  const newItemButton = mainContainer.getByRole('button', {name: 'New', exact: true});
+
+  const newEmailOption = dropdownContainer.getByText('New E-mail', {exact: true});
+
+  // No accessible name in shell: the logo container has no name.
+  const mainLogo = mainContainer.locator('[data-testid="HeaderMainLogoContainer"]');
+
+  async function openNewItemMenu(option: Locator) {
+    await expect(dropdownContainer, 'The New menu should start closed').toBeHidden();
+    await newItemMenuButton.click();
+    await expect(option, 'The New menu should be open').toBeVisible();
+    await option.click();
+  }
+
+  const selectNewEmail = async () => await openNewItemMenu(newEmailOption);
+
+  // No accessible name in shell: the custom header logo has no name; it is identified by its URL.
+  const logo = (src: string) => mainContainer.locator(`[src="${src}"]`);
+  // No accessible name in shell: the logo image has no name; the first svg/img in the logo container is the logo.
+  const mainLogoImage = mainLogo.locator('svg, img').first();
+
+  return {
+    mainContainer,
+    logo,
+    mainLogoImage,
+    newItemMenuButton,
+    newItemButton,
+    mainLogo,
+    selectNewEmail,
+  };
+}

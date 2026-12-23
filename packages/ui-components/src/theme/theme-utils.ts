@@ -85,28 +85,20 @@ export function getPaddingVar(padding: string | PaddingVarObj | 0): string | und
   if ('all' in padding && padding.all !== undefined && padding.all !== '') {
     return getPaddingVar(padding.all);
   }
-  const p = ['0', '0', '0', '0'];
-  if ('vertical' in padding && padding.vertical) {
-    p[0] = String(padding.vertical);
-    p[2] = String(padding.vertical);
-  }
-  if ('horizontal' in padding && padding.horizontal) {
-    p[1] = String(padding.horizontal);
-    p[3] = String(padding.horizontal);
-  }
-  if ('top' in padding && padding.top) {
-    p[0] = String(padding.top);
-  }
-  if ('right' in padding && padding.right) {
-    p[1] = String(padding.right);
-  }
-  if ('bottom' in padding && padding.bottom) {
-    p[2] = String(padding.bottom);
-  }
-  if ('left' in padding && padding.left) {
-    p[3] = String(padding.left);
-  }
-  return p.map((val) => paddingTokenToVar(val)).join(' ');
+
+  const side = (value: string | number | undefined): string | undefined =>
+    value !== undefined && value !== '' ? String(value) : undefined;
+  const vertical = side('vertical' in padding ? padding.vertical : undefined);
+  const horizontal = side('horizontal' in padding ? padding.horizontal : undefined);
+
+  const sides = [
+    side('top' in padding ? padding.top : undefined) ?? vertical ?? '0',
+    side('right' in padding ? padding.right : undefined) ?? horizontal ?? '0',
+    side('bottom' in padding ? padding.bottom : undefined) ?? vertical ?? '0',
+    side('left' in padding ? padding.left : undefined) ?? horizontal ?? '0',
+  ];
+
+  return sides.map((val) => paddingTokenToVar(val)).join(' ');
 }
 
 const INHERITED_CSS_PROPERTIES = new Set([
@@ -134,13 +126,28 @@ const INHERITED_CSS_PROPERTIES = new Set([
   'word-wrap',
 ]);
 
+function isCoveredByShorthand(prop: string, styles: Record<string, string>): boolean {
+  return Object.keys(styles).some((other) => prop.startsWith(`${other}-`));
+}
+
+// Browsers list shorthands (e.g. `white-space`, `text-decoration`) in `style.item(i)` only as
+// their longhands, so inherited properties are read by name; custom properties are enumerated.
 export function getInlineStyles(el: HTMLElement): Record<string, string> {
   const result: Record<string, string> = {};
   for (let i = 0; i < el.style.length; i++) {
     const prop = el.style.item(i);
-    if (!prop.startsWith('--') && !INHERITED_CSS_PROPERTIES.has(prop)) continue;
+    if (!prop.startsWith('--')) continue;
     const value = el.style.getPropertyValue(prop);
     if (value) result[prop] = value;
+  }
+
+  const inherited: Record<string, string> = {};
+  for (const prop of INHERITED_CSS_PROPERTIES) {
+    const value = el.style.getPropertyValue(prop);
+    if (value) inherited[prop] = value;
+  }
+  for (const [prop, value] of Object.entries(inherited)) {
+    if (!isCoveredByShorthand(prop, inherited)) result[prop] = value;
   }
   return result;
 }

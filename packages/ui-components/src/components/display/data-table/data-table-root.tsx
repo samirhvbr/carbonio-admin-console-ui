@@ -19,7 +19,7 @@ import type {
 } from '@tanstack/react-table';
 import { functionalUpdate } from '@tanstack/react-table';
 import clsx from 'clsx';
-import { Children, isValidElement, type ReactNode, useEffect, useState } from 'react';
+import { Children, isValidElement, type ReactNode, useEffect, useLayoutEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useDataTable } from './create-data-table';
@@ -40,7 +40,11 @@ import {
 import { getCellDisplayValue } from './models/row-ui';
 import type { DataTableRowAction, DataTableState } from './models/types';
 import { DataTablePeekPanel } from './peek-panel';
-import { DataTableRowActions } from './row-ui/row-actions';
+import {
+  DataTableDirectRowAction,
+  DataTableRowActions,
+  type DataTableRowActionsMode,
+} from './row-ui/row-actions';
 import { SelectionCheckbox } from './row-ui/selection-checkbox';
 import { type DataTableTableConfig, TableConfigProvider } from './table-config-context';
 import {
@@ -95,6 +99,11 @@ export type DataTableRootProps<TData extends RowData> = {
   enableSelectAllPageRows?: boolean;
   rowActions?: Array<DataTableRowAction>;
   onRowAction?: (payload: { action: DataTableRowAction; row: TData }) => void;
+  /**
+   * How the sticky actions column renders. `'menu'` (default) opens a kebab
+   * dropdown; `'direct'` shows an arrow that fires the first action immediately.
+   */
+  rowActionsMode?: DataTableRowActionsMode;
   /** Accessible name for the sticky actions column header (defaults to visually empty). */
   actionsColumnLabel?: string;
   /**
@@ -325,27 +334,84 @@ function buildSelectColumn<TData extends RowData>(options: {
   };
 }
 
+function resolveRowActions(
+  actions: Array<DataTableRowAction>,
+  row: unknown,
+): Array<DataTableRowAction> {
+  return actions.map((action) => ({
+    id: action.id,
+    label: action.label,
+    danger: action.danger,
+    disabled: action.disabled === true || action.isDisabled?.(row) === true,
+    disabledTooltip: action.disabledTooltip,
+  }));
+}
+
 type RowActionsCellProps<TData extends RowData> = {
   row: TData;
   actions: Array<DataTableRowAction>;
   getRowLabel: (row: TData) => string;
   onSelectAction: (action: DataTableRowAction, row: TData) => void;
+  mode: DataTableRowActionsMode;
 };
 
 /**
  * Module-level cell component (S6478): each rendered cell owns its own
  * menu-open state, replacing the orchestrator's shared `menuRowId` state.
+ * Direct mode skips the menu and fires the first action immediately.
  */
 const RowActionsCell = <TData extends RowData>({
   row,
   actions,
   getRowLabel,
   onSelectAction,
+  mode,
 }: RowActionsCellProps<TData>) => {
+  const rowLabel = getRowLabel(row);
+  const resolvedActions = resolveRowActions(actions, row);
+  if (mode === 'direct') {
+    const action = resolvedActions[0];
+    if (!action) {
+      return null;
+    }
+    return (
+      <DataTableDirectRowAction
+        rowLabel={rowLabel}
+        action={action}
+        onSelect={(selected) => {
+          onSelectAction(selected, row);
+        }}
+      />
+    );
+  }
+
+  return (
+    <RowActionsMenuCell
+      row={row}
+      actions={resolvedActions}
+      rowLabel={rowLabel}
+      onSelectAction={onSelectAction}
+    />
+  );
+};
+
+type RowActionsMenuCellProps<TData extends RowData> = {
+  row: TData;
+  actions: Array<DataTableRowAction>;
+  rowLabel: string;
+  onSelectAction: (action: DataTableRowAction, row: TData) => void;
+};
+
+const RowActionsMenuCell = <TData extends RowData>({
+  row,
+  actions,
+  rowLabel,
+  onSelectAction,
+}: RowActionsMenuCellProps<TData>) => {
   const [open, setOpen] = useState(false);
   return (
     <DataTableRowActions
-      rowLabel={getRowLabel(row)}
+      rowLabel={rowLabel}
       actions={actions}
       open={open}
       onToggle={() => {
@@ -367,6 +433,7 @@ function buildActionsColumn<TData extends RowData>(options: {
   headerLabel: string;
   getRowLabel: (row: TData) => string;
   onSelectAction: (action: DataTableRowAction, row: TData) => void;
+  mode: DataTableRowActionsMode;
 }): DataTableColumnDef<TData> {
   return {
     id: ACTIONS_COLUMN_ID,
@@ -383,6 +450,7 @@ function buildActionsColumn<TData extends RowData>(options: {
         actions={options.actions}
         getRowLabel={options.getRowLabel}
         onSelectAction={options.onSelectAction}
+        mode={options.mode}
       />
     ),
   };
@@ -452,6 +520,7 @@ const DataTableRootShell = <TData extends RowData>({
   enableSelectAllPageRows = true,
   rowActions,
   onRowAction,
+  rowActionsMode = 'menu',
   actionsColumnLabel = '',
   getRowLabel: getRowLabelProp,
   manualSorting = true,
@@ -491,7 +560,7 @@ const DataTableRootShell = <TData extends RowData>({
     enableRowActions,
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!persistenceKey || !layout) {
       return;
     }
@@ -567,6 +636,7 @@ const DataTableRootShell = <TData extends RowData>({
         actions: resolvedRowActions,
         headerLabel: actionsColumnLabel,
         getRowLabel: resolveRowLabel,
+        mode: rowActionsMode,
         onSelectAction: (action, row) => {
           onRowAction?.({ action, row });
         },

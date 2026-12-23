@@ -9,7 +9,7 @@ import { Chip, type ChipProps } from './Chip';
 type CustomChipProps = ChipProps & { value?: unknown };
 
 function copyClipboard(label: string): void {
-  navigator.clipboard.writeText(label);
+  void navigator.clipboard.writeText(label);
 }
 
 export const CustomChip = (props: Readonly<CustomChipProps>) => {
@@ -22,5 +22,5 @@ export const CustomChip = (props: Readonly<CustomChipProps>) => {
       onClick: (): void => copyClipboard(label),
     },
   ];
-  return <Chip {...props} actions={actions} color="black"></Chip>;
+  return <Chip {...props} actions={actions}></Chip>;
 };

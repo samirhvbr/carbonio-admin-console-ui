@@ -20,7 +20,7 @@ import { renameCalendarResource } from './rename-cal-resource-service';
 import { setPasswordRequest } from './set-password';
 
 const RESOURCE_ATTRS =
-  'displayName,zimbraId,zimbraMailHost,uid,description,zimbraIsAdminGroup,zimbraMailStatus,zimbraIsDelegatedAdminAccount,zimbraIsAdminAccount,zimbraIsSystemResource,zimbraIsSystemAccount,zimbraIsExternalVirtualAccount,zimbraLastLogonTimestamp,zimbraAccountStatus';
+  'displayName,zimbraId,zimbraMailHost,uid,description,zimbraIsAdminGroup,zimbraMailStatus,zimbraIsDelegatedAdminAccount,zimbraIsAdminAccount,zimbraIsSystemResource,zimbraIsSystemAccount,zimbraIsExternalVirtualAccount,zimbraLastLogonTimestamp,zimbraAccountStatus,zimbraCalResType';
 
 export type ResourceListParams = {
   domainName: string | undefined;
@@ -76,6 +76,13 @@ export type CreateResourceInput = {
   resourceName: string;
 };
 
+const SYSTEM_RESOURCE_EXCLUSION = '(!(zimbraIsSystemAccount=TRUE))';
+
+/** AND-combine a SearchDirectory query with the system-resource exclusion. */
+export function withSystemResourceExclusion(query: string): string {
+  return query ? `(&${query}${SYSTEM_RESOURCE_EXCLUSION})` : SYSTEM_RESOURCE_EXCLUSION;
+}
+
 export function useCalResourceList(params: ResourceListParams) {
   return useQuery({
     queryKey: domainQueryKeys.calResourceList(
@@ -91,7 +98,7 @@ export function useCalResourceList(params: ResourceListParams) {
         attr: RESOURCE_ATTRS,
         type: 'resources',
         domainName: params.domainName!,
-        query: `${params.query}(&(!(zimbraIsSystemAccount=TRUE)))`,
+        query: withSystemResourceExclusion(params.query),
         offset: params.offset,
         limit: params.limit,
         sortBy: params.sortBy,
@@ -125,38 +132,30 @@ export function useSaveCalResource(resourceId: string) {
 
   return useMutation({
     mutationFn: async (input: SaveResourceInput) => {
-      const requests: Array<Promise<unknown>> = [];
-      if (input.password) {
-        requests.push(setPasswordRequest(input.resourceId, input.password));
-      }
-      if (input.currentMail !== input.newMail) {
-        requests.push(renameCalendarResource(input.resourceId, input.newMail));
-      }
-      requests.push(modifyCalendarResource(input.resourceId, input.attributes));
-      await Promise.all(requests);
+      await Promise.all([
+        ...(input.password ? [setPasswordRequest(input.resourceId, input.password)] : []),
+        ...(input.currentMail === input.newMail
+          ? []
+          : [renameCalendarResource(input.resourceId, input.newMail)]),
+        modifyCalendarResource(input.resourceId, input.attributes),
+      ]);
     },
     onSuccess: () => {
       createSnackbar({
-        key: 'save-resource-success',
         severity: 'success',
         label: t('label.changes_have_been_saved', 'The changes have been saved'),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
-      queryClient.invalidateQueries({ queryKey: domainQueryKeys.calResource(resourceId) });
-      queryClient.invalidateQueries({ queryKey: [...domainQueryKeys.all, 'cal-resource-list'] });
+      void queryClient.invalidateQueries({ queryKey: domainQueryKeys.calResource(resourceId) });
+      void queryClient.invalidateQueries({
+        queryKey: [...domainQueryKeys.all, 'cal-resource-list'],
+      });
     },
     onError: (error: Error) => {
       createSnackbar({
-        key: 'save-resource-error',
         severity: 'error',
         label:
           error.message ||
           t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
     },
   });
@@ -171,25 +170,22 @@ export function useDeleteCalResource() {
     mutationFn: (resourceId: string) => deleteCalendarResource(resourceId),
     onSuccess: () => {
       createSnackbar({
-        key: 'delete-resource-success',
         severity: 'success',
-        label: t('label.resource_deleted_successfully_generic', 'Resource has been deleted successfully'),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
+        label: t(
+          'label.resource_deleted_successfully_generic',
+          'Resource has been deleted successfully',
+        ),
       });
-      queryClient.invalidateQueries({ queryKey: [...domainQueryKeys.all, 'cal-resource-list'] });
+      void queryClient.invalidateQueries({
+        queryKey: [...domainQueryKeys.all, 'cal-resource-list'],
+      });
     },
     onError: (error: Error) => {
       createSnackbar({
-        key: 'delete-resource-error',
         severity: 'error',
         label:
           error.message ||
           t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
     },
   });
@@ -205,25 +201,22 @@ export function useDisableCalResource() {
       modifyCalendarResource(resourceId, [{ n: 'zimbraAccountStatus', _content: 'closed' }]),
     onSuccess: () => {
       createSnackbar({
-        key: 'disable-resource-success',
         severity: 'success',
-        label: t('label.resource_disabled_successfully_generic', 'Resource has been disabled successfully'),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
+        label: t(
+          'label.resource_disabled_successfully_generic',
+          'Resource has been disabled successfully',
+        ),
       });
-      queryClient.invalidateQueries({ queryKey: [...domainQueryKeys.all, 'cal-resource-list'] });
+      void queryClient.invalidateQueries({
+        queryKey: [...domainQueryKeys.all, 'cal-resource-list'],
+      });
     },
     onError: (error: Error) => {
       createSnackbar({
-        key: 'disable-resource-error',
         severity: 'error',
         label:
           error.message ||
           t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
     },
   });
@@ -264,25 +257,24 @@ export function useCreateCalResource() {
             {
               n: 'zimbraPrefCalendarAutoAcceptSignatureId',
               _content: input.zimbraPrefCalendarAutoAcceptSignatureId.value
-                ? (sigList.find(
+                ? sigList.find(
                     (s) => s?.name === input.zimbraPrefCalendarAutoAcceptSignatureId.label,
-                  )?.id ?? '')
+                  )?.id ?? ''
                 : '',
             },
             {
               n: 'zimbraPrefCalendarAutoDeclineSignatureId',
               _content: input.zimbraPrefCalendarAutoDeclineSignatureId.value
-                ? (sigList.find(
+                ? sigList.find(
                     (s) => s?.name === input.zimbraPrefCalendarAutoDeclineSignatureId.label,
-                  )?.id ?? '')
+                  )?.id ?? ''
                 : '',
             },
             {
               n: 'zimbraPrefCalendarAutoDenySignatureId',
               _content: input.zimbraPrefCalendarAutoDenySignatureId.value
-                ? (sigList.find(
-                    (s) => s?.name === input.zimbraPrefCalendarAutoDenySignatureId.label,
-                  )?.id ?? '')
+                ? sigList.find((s) => s?.name === input.zimbraPrefCalendarAutoDenySignatureId.label)
+                    ?.id ?? ''
                 : '',
             },
           ];
@@ -293,28 +285,22 @@ export function useCreateCalResource() {
     },
     onSuccess: (_, input) => {
       createSnackbar({
-        key: 'create-resource-success',
         severity: 'success',
         label: t('label.create_resource_success_msg', {
           resourceName: input.resourceName,
           defaultValue: '{{resourceName}} has been created successfully',
         }),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
-      queryClient.invalidateQueries({ queryKey: [...domainQueryKeys.all, 'cal-resource-list'] });
+      void queryClient.invalidateQueries({
+        queryKey: [...domainQueryKeys.all, 'cal-resource-list'],
+      });
     },
     onError: (error: Error) => {
       createSnackbar({
-        key: 'create-resource-error',
         severity: 'error',
         label:
           error.message ||
           t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
     },
   });
@@ -335,25 +321,17 @@ export function useDelegateAuth() {
         );
       } else {
         createSnackbar({
-          key: 'delegate-auth-error',
           severity: 'error',
           label: t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-          autoHideTimeout: 3000,
-          hideButton: true,
-          replace: true,
         });
       }
     },
     onError: (error: Error) => {
       createSnackbar({
-        key: 'delegate-auth-error',
         severity: 'error',
         label:
           error.message ||
           t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
     },
   });

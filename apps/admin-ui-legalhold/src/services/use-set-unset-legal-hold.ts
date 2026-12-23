@@ -31,18 +31,14 @@ export function useSetUnsetLegalHold() {
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: legalHoldQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: legalHoldQueryKeys.all });
     },
     onError: (error: Error) => {
       createSnackbar({
-        key: 'error',
         severity: 'error',
         label:
           error.message ||
           t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
     },
   });

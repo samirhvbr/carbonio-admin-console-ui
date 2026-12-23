@@ -121,7 +121,9 @@ function VolumeListTable({
   headers,
   onClick,
   isAdvanced,
+  label,
 }: Readonly<{
+  label: string;
   volumes: Array<Volume>;
   selectedRows: Array<string>;
   onSelectionChange: (selected: string[]) => void;
@@ -217,7 +219,7 @@ function VolumeListTable({
             alignItems: 'center',
           }}
         >
-          <ds-icon icon="ArrowForwardOutline" size="18px" color="primary" />
+          <ds-icon icon="ArrowForwardOutline" size="18px" color="primary-text" />
         </button>
       </Row>,
     ];
@@ -231,6 +233,7 @@ function VolumeListTable({
   return (
     <Container crossAlignment="flex-start">
       <Table
+        label={label}
         headers={headers}
         rows={tableRows}
         showCheckbox={false}
@@ -261,7 +264,7 @@ export function VolumesDetailPanel() {
   const [indexerVolumeSelection, setIndexerVolumeSelection] = useState<string[]>([]);
   const [toggleWizardLocal, setToggleWizardLocal] = useState(false);
   const [toggleWizardExternal, setToggleWizardExternal] = useState(false);
-  const [modifyVolumeToggle, setmodifyVolumeToggle] = useState<boolean>(false);
+  const [modifyVolumeToggle, setModifyVolumeToggle] = useState<boolean>(false);
   const { data: serverList = [] } = useAllServers();
   const selectedServerId = serverList?.find((s: { name?: string }) => s?.name === server)?.id ?? '';
   const [isPendingProgress, setIsPendingProgress] = useState<boolean>(false);
@@ -295,7 +298,10 @@ export function VolumesDetailPanel() {
   };
   const createSnackbar = useSnackbar();
 
-  const defaultCreateErrorMessage = t('label.volume_create_error_default', 'Something went wrong, please try again');
+  const defaultCreateErrorMessage = t(
+    'label.volume_create_error_default',
+    'Something went wrong, please try again',
+  );
 
   const openErrorDetailsModal = (message?: unknown): void => {
     setErrorDetailsMessage(extractErrorDetailsMessage(message, defaultCreateErrorMessage));
@@ -304,15 +310,15 @@ export function VolumesDetailPanel() {
 
   const showCreateErrorSnackbar = (detailsMessage?: unknown): void => {
     createSnackbar({
-      key: 'error',
       severity: 'error',
       label: t('label.volume_detail_error', '{{message}}', {
         message: defaultCreateErrorMessage,
       }),
-      autoHideTimeout: 5000,
-      actionLabel: t('storage.dataVolumes.details', 'Details'),
-      onActionClick: () => {
-        openErrorDetailsModal(detailsMessage);
+      action: {
+        label: t('storage.dataVolumes.details', 'Details'),
+        onClick: () => {
+          openErrorDetailsModal(detailsMessage);
+        },
       },
     });
   };
@@ -347,16 +353,14 @@ export function VolumesDetailPanel() {
           )[0];
           if (deleteResponse?.ok) {
             createSnackbar({
-              key: '1',
               severity: 'success',
               label: t('label.volume_deleted', 'Volume deleted successfully'),
             });
             invalidateVolumes();
-            setmodifyVolumeToggle(false);
+            setModifyVolumeToggle(false);
             setOpen(false);
           } else {
             createSnackbar({
-              key: '1',
               severity: 'error',
               label: t('label.volume_detail_error', '{{message}}', {
                 message: 'Something went wrong, please try again',
@@ -367,12 +371,10 @@ export function VolumesDetailPanel() {
         })
         .catch(() => {
           createSnackbar({
-            key: 'error',
             severity: 'error',
             label: t('label.volume_detail_error', '{{message}}', {
               message: 'Something went wrong, please try again',
             }),
-            autoHideTimeout: 5000,
           });
           invalidateVolumes();
           setOpen(false);
@@ -395,23 +397,20 @@ export function VolumesDetailPanel() {
           const typeResponse = res as { _jsns: string };
           if (typeResponse?._jsns === ZIMBRA_ADMIN_URN) {
             createSnackbar({
-              key: '1',
               severity: 'success',
               label: t('label.volume_deleted', 'Volume deleted successfully'),
             });
           }
           invalidateVolumes();
-          setmodifyVolumeToggle(false);
+          setModifyVolumeToggle(false);
           setOpen(false);
         })
         .catch(() => {
           createSnackbar({
-            key: 'error',
             severity: 'error',
             label: t('label.volume_detail_error', '{{message}}', {
               message: 'Something went wrong, please try again',
             }),
-            autoHideTimeout: 5000,
           });
           setVolume({
             compressBlobs: '',
@@ -426,7 +425,7 @@ export function VolumesDetailPanel() {
             rootpath: '',
             type: 0,
           });
-          setmodifyVolumeToggle(false);
+          setModifyVolumeToggle(false);
           invalidateVolumes();
           setOpen(false);
         });
@@ -519,7 +518,6 @@ export function VolumesDetailPanel() {
             pendingOnCompleteRef.current = (): void => {
               invalidateVolumes();
               createSnackbar({
-                key: '1',
                 severity: 'success',
                 label: t('label.volume_created_msg', 'The volume has been created successfully'),
               });
@@ -559,7 +557,7 @@ export function VolumesDetailPanel() {
       } else if (attr?.type === 10) {
         volType = 'index';
       }
-      postSoapFetchRequest(
+      void postSoapFetchRequest(
         `/service/admin/soap/zextras`,
         {
           _jsns: ZIMBRA_ADMIN_URN,
@@ -607,7 +605,6 @@ export function VolumesDetailPanel() {
           pendingOnCompleteRef.current = (): void => {
             if (activateOutcome === 'success') {
               createSnackbar({
-                key: '1',
                 severity: 'success',
                 label: t('label.volume_active', '{{volumeName}} is Currently active', {
                   volumeName: attr?.name,
@@ -618,7 +615,6 @@ export function VolumesDetailPanel() {
             }
             invalidateVolumes();
             createSnackbar({
-              key: '1',
               severity: 'success',
               label: t('label.volume_created_msg', 'The volume has been created successfully'),
             });
@@ -640,22 +636,19 @@ export function VolumesDetailPanel() {
           if (res?.volume && Array.isArray(res?.volume)) {
             const vol = res?.volume[0];
 
-            if (vol && vol?.id) {
-              if (attr?.isCurrent === 1) {
-                await setCurrentVolumeRequest(vol?.id, vol?.type)
-                  .then(() => {
-                    activateOutcome = 'success';
-                  })
-                  .catch(() => {
-                    activateOutcome = 'error';
-                  });
-              }
+            if (vol?.id && attr?.isCurrent === 1) {
+              await setCurrentVolumeRequest(vol.id, vol.type)
+                .then(() => {
+                  activateOutcome = 'success';
+                })
+                .catch(() => {
+                  activateOutcome = 'error';
+                });
             }
           }
           pendingOnCompleteRef.current = (): void => {
             if (activateOutcome === 'success') {
               createSnackbar({
-                key: '1',
                 severity: 'success',
                 label: t('label.volume_active', '{{volumeName}} is Currently active', {
                   volumeName: attr?.name,
@@ -666,7 +659,6 @@ export function VolumesDetailPanel() {
             }
             invalidateVolumes();
             createSnackbar({
-              key: '1',
               severity: 'success',
               label: t('label.volume_created_msg', 'The volume has been created successfully'),
             });
@@ -690,7 +682,7 @@ export function VolumesDetailPanel() {
     const volumeObject = data?.find((_volume: Volume, index: number) => index === i);
     const typeVol = volumeObject as Volume;
     setVolume(typeVol);
-    setmodifyVolumeToggle(true);
+    setModifyVolumeToggle(true);
   };
 
   return (
@@ -701,7 +693,10 @@ export function VolumesDetailPanel() {
         onComplete={handleProgressComplete}
       />
       {toggleWizardExternal && (
-        <ModalOverlay open={toggleWizardExternal}>
+        <ModalOverlay
+          open={toggleWizardExternal}
+          label={`${server} | ${t('volume.create_storage_volume', 'Create Storage Volume')}`}
+        >
           <CreateMailstoresVolume
             setToggleWizardExternal={setToggleWizardExternal}
             volName={server}
@@ -711,7 +706,14 @@ export function VolumesDetailPanel() {
         </ModalOverlay>
       )}
       {toggleWizardLocal && (
-        <ModalOverlay open={toggleWizardLocal}>
+        <ModalOverlay
+          open={toggleWizardLocal}
+          label={t(
+            'volume.serverName_volumes_create_mailstores_volume',
+            '{{serverName}} | Create Mailstores Volume',
+            { serverName: server },
+          )}
+        >
           <NewVolume
             setToggleWizardLocal={setToggleWizardLocal}
             setToggleWizardExternal={setToggleWizardExternal}
@@ -721,12 +723,12 @@ export function VolumesDetailPanel() {
         </ModalOverlay>
       )}
       {modifyVolumeToggle && volume && (
-        <ModalOverlay open={modifyVolumeToggle}>
+        <ModalOverlay open={modifyVolumeToggle} label={t('label.volume_details', 'Volume details')}>
           <ModifyVolume
             volumeId={volume?.id ?? 0}
             volumeName={volume?.name ?? ''}
             setOpen={setOpen}
-            setmodifyVolumeToggle={setmodifyVolumeToggle}
+            setModifyVolumeToggle={setModifyVolumeToggle}
             getAllVolumesRequest={invalidateVolumes}
             selectedServerId={selectedServerId}
             volumeList={volumeList}
@@ -747,7 +749,7 @@ export function VolumesDetailPanel() {
         crossAlignment="flex-start"
         mainAlignment="flex-start"
         style={{ overflowY: 'auto', position: 'relative' }}
-        background="white"
+        background="gray6"
       >
         {open && (
           <DeleteVolumeModel
@@ -804,6 +806,7 @@ export function VolumesDetailPanel() {
             </Row>
             <Row padding={{ horizontal: 'large', bottom: 'extralarge' }} width="100%">
               <VolumeListTable
+                label={t('volume.primary_helperText', 'Primary')}
                 volumes={volumeList?.primaries}
                 headers={volPrimarySecondaryHeaders}
                 selectedRows={priamryVolumeSelection}
@@ -832,6 +835,7 @@ export function VolumesDetailPanel() {
                 </Row>
                 <Row padding={{ horizontal: 'large', bottom: 'extralarge' }} width="100%">
                   <VolumeListTable
+                    label={t('volume.secondary_helperText', 'Secondary')}
                     volumes={volumeList?.secondaries}
                     headers={volPrimarySecondaryHeaders}
                     selectedRows={secondaryVolumeSelection}
@@ -863,6 +867,7 @@ export function VolumesDetailPanel() {
               width="100%"
             >
               <IndexerVolumeTable
+                label={t('volume.indexer_helperText', 'Indexer')}
                 volumes={volumeList?.indexes}
                 headers={volIndexerHeaders}
                 selectedRows={indexerVolumeSelection}

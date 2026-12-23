@@ -163,6 +163,10 @@ export const MembersTab: FC<MembersTabProps> = ({
           ),
         );
         return;
+      case 'ok':
+        break;
+      default:
+        return;
     }
 
     const newMembers = resolution.members;
@@ -176,12 +180,8 @@ export const MembersTab: FC<MembersTabProps> = ({
         const fault = responses.find((r: any) => r?.Fault);
         if (fault) {
           createSnackbar({
-            key: 'error',
             severity: 'error',
             label: fault?.Fault?.Reason?.Text,
-            autoHideTimeout: 3000,
-            hideButton: true,
-            replace: true,
           });
         } else {
           const updatedDlm = uniq(dlm.concat(newMembers));
@@ -190,29 +190,21 @@ export const MembersTab: FC<MembersTabProps> = ({
           setSearchMember('');
           setMemberErrorMessage('');
           createSnackbar({
-            key: 'success',
             severity: 'success',
             label: t(
               'domain.distributionList.memberAddedSuccessfully',
               'Member has been added successfully',
             ),
-            autoHideTimeout: 3000,
-            hideButton: true,
-            replace: true,
           });
         }
         setIsRequestInProgress(false);
       })
       .catch((error: any) => {
         createSnackbar({
-          key: 'error',
           severity: 'error',
           label: error?.message
             ? error?.message
             : t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-          autoHideTimeout: 3000,
-          hideButton: true,
-          replace: true,
         });
         setIsRequestInProgress(false);
       });
@@ -237,12 +229,8 @@ export const MembersTab: FC<MembersTabProps> = ({
       .then((response: any) => {
         if (response?.Fault) {
           createSnackbar({
-            key: 'error',
             severity: 'error',
             label: response?.Fault?.Reason?.Text,
-            autoHideTimeout: 3000,
-            hideButton: true,
-            replace: true,
           });
         } else {
           const updatedDlm = dlm.filter((item: any) => item !== memberToDelete);
@@ -254,15 +242,11 @@ export const MembersTab: FC<MembersTabProps> = ({
             setFilterMember('');
           }
           createSnackbar({
-            key: 'success',
             severity: 'success',
             label: t(
               'domain.distributionList.memberDeletedSuccessfully',
               'Member has been removed successfully',
             ),
-            autoHideTimeout: 3000,
-            hideButton: true,
-            replace: true,
           });
         }
         setIsRequestInProgress(false);
@@ -270,14 +254,10 @@ export const MembersTab: FC<MembersTabProps> = ({
       })
       .catch((error: any) => {
         createSnackbar({
-          key: 'error',
           severity: 'error',
           label: error?.message
             ? error?.message
             : t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-          autoHideTimeout: 3000,
-          hideButton: true,
-          replace: true,
         });
         setIsRequestInProgress(false);
         closeDeleteMemberHandler();
@@ -291,7 +271,7 @@ export const MembersTab: FC<MembersTabProps> = ({
         mainAlignment="flex-start"
         crossAlignment="flex-start"
         height="calc(100vh - 6.6rem)"
-        background="white"
+        background="gray6"
         width={'58.75rem'}
         style={{ overflow: 'auto' }}
       >

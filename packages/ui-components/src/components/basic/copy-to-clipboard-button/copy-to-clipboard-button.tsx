@@ -26,7 +26,7 @@ export const CopyToClipboardButton = ({
 }: CopyToClipboardButtonProps) => {
   const { t } = useTranslation();
   const buttonRef = useRef<HTMLElement>(null);
-  const pillRef = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLOutputElement>(null);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const floatingCleanupRef = useRef<(() => void) | null>(null);
 
@@ -44,7 +44,7 @@ export const CopyToClipboardButton = ({
       pill.showPopover();
       floatingCleanupRef.current?.();
       floatingCleanupRef.current = autoUpdate(button, pill, () => {
-        computePosition(button, pill, {
+        void computePosition(button, pill, {
           placement: 'right',
           strategy: 'fixed',
           middleware: [offset(8), flip(), shift({ padding: 8 })],
@@ -80,21 +80,15 @@ export const CopyToClipboardButton = ({
           onClick={handleClick}
           aria-label={ariaLabelText}
         >
-          <ds-icon icon="Copy" size="medium" color="primary" />
+          <ds-icon icon="Copy" size="medium" color="primary-text" />
         </button>
       </Tooltip>
-      <div
-        popover="manual"
-        ref={pillRef}
-        className={styles.copyPill}
-        role="status"
-        aria-live="polite"
-      >
+      <output popover="manual" ref={pillRef} className={styles.copyPill} aria-live="polite">
         <span className={styles.copyPillInner}>
           <ds-icon icon="CheckmarkOutline" size="small" color="success" />
           <ds-text size="small">{copiedText}</ds-text>
         </span>
-      </div>
+      </output>
     </>
   );
 };

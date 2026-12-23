@@ -129,12 +129,8 @@ export const SendToTab: FC<SendToTabProps> = ({ form, searchUserLabelValue }) =>
         return;
       case 'undefined':
         createSnackbar({
-          key: 'error',
           severity: 'error',
           label: `${t('label.invalid_email_address', 'Invalid email address')} ${grantEmailItem}`,
-          autoHideTimeout: 3000,
-          hideButton: true,
-          replace: true,
         });
         return;
       case 'invalid':
@@ -155,6 +151,10 @@ export const SendToTab: FC<SendToTabProps> = ({ form, searchUserLabelValue }) =>
           ),
         );
         return;
+      case 'ok':
+        break;
+      default:
+        return;
     }
 
     setGrantEmailItem('');
@@ -169,7 +169,7 @@ export const SendToTab: FC<SendToTabProps> = ({ form, searchUserLabelValue }) =>
       mainAlignment="flex-start"
       crossAlignment="flex-start"
       height="calc(100vh - 3.6rem)"
-      background="white"
+      background="gray6"
       width={'58.75rem'}
       style={{ overflow: 'auto' }}
     >

@@ -64,22 +64,20 @@ export const CosListPanel = () => {
   const isShowError = (data?.searchTotal ?? 0) <= 0 && !error;
 
   useEffect(() => {
-    if (error) {
-      createSnackbar({
-        key: 'cos-list-error',
-        severity: 'error',
-        label: t('label.error_loading_cos_list', 'Failed to load COS list. Please try again.'),
-        autoHideTimeout: 5000,
-        replace: true,
-      });
+    if (!error) {
+      return undefined;
     }
+    return createSnackbar({
+      severity: 'error',
+      label: t('label.error_loading_cos_list', 'Failed to load COS list. Please try again.'),
+    });
   }, [createSnackbar, error, t]);
 
   const cosView = cosDetailMatch?.params.operation ?? COS_LIST;
 
   useEffect(() => {
     if (!!prevCosRef.current && prevCosRef.current !== cosName) {
-      queryClient.invalidateQueries({ queryKey: cosQueryKeys.all });
+      void queryClient.invalidateQueries({ queryKey: cosQueryKeys.all });
     }
     prevCosRef.current = cosName;
   }, [cosName, queryClient]);
@@ -165,7 +163,11 @@ export const CosListPanel = () => {
       crossAlignment="flex-start"
       mainAlignment="flex-start"
       background="gray5"
-      style={{ overflow: 'auto', borderTop: '1px solid #FFFFFF', maxWidth: '265px' }}
+      style={{
+        overflow: 'auto',
+        borderTop: '1px solid var(--color-gray6-regular)',
+        maxWidth: '265px',
+      }}
     >
       <GeneralListPanel generalOptionItems={globalOptionItems} selectedOperationItem={cosView} />
       <div className="box-border w-full px-lg pt-lg">
@@ -200,6 +202,7 @@ export const CosListPanel = () => {
       />
       {isDetailListExpanded && (
         <ListItems
+          label={t('label.details', 'Details')}
           items={detailOptions}
           selectedOperationItem={cosView}
           setSelectedOperationItem={navigateToCosView}

@@ -3,10 +3,16 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import { type AppRoute, CARBONIO_LOGO_URL, useLoginConfigStore } from '@zextras/ui-shared';
+import {
+  type AppRoute,
+  CARBONIO_LOGO_URL,
+  useColorScheme,
+  useLoginConfigStore,
+} from '@zextras/ui-shared';
 import React from 'react';
 
 import logoBlue3 from '../../assets/blue3-marca.png';
+import logoBlue3Dark from '../../assets/blue3-marca-branca.png';
 import { CreationButton } from './creation-button';
 
 const styles = {
@@ -25,7 +31,13 @@ const ShellHeader = ({ activeRoute, children }: ShellHeaderProps) => {
   const { carbonioAdminUiAppLogo, carbonioAdminUiDarkAppLogo, carbonioLogoURL } =
     useLoginConfigStore();
 
-  const logoSrc = carbonioAdminUiAppLogo || carbonioAdminUiDarkAppLogo;
+  const { resolved } = useColorScheme();
+
+  // Prefer the logo made for the rendered scheme; fall back to the other one.
+  const logoSrc =
+    resolved === 'dark'
+      ? carbonioAdminUiDarkAppLogo || carbonioAdminUiAppLogo
+      : carbonioAdminUiAppLogo || carbonioAdminUiDarkAppLogo;
   const logoUrl = carbonioLogoURL || CARBONIO_LOGO_URL;
 
   return (
@@ -35,7 +47,11 @@ const ShellHeader = ({ activeRoute, children }: ShellHeaderProps) => {
           {logoSrc ? (
             <img src={logoSrc} alt="logo" style={{ height: '2rem' }} />
           ) : (
-            <img src={logoBlue3} alt="Blue3" style={{ height: '2rem' }} />
+            <img
+              src={resolved === 'dark' ? logoBlue3Dark : logoBlue3}
+              alt="Blue3"
+              style={{ height: '2rem' }}
+            />
           )}
         </a>
         <CreationButton activeRoute={activeRoute} />

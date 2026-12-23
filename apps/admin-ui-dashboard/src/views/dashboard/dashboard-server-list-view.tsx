@@ -16,7 +16,7 @@ import {
   TrackNumberPerPage,
   type TRow,
 } from '@zextras/ui-components';
-import { useIsAdvanced, useMailstoreServers } from '@zextras/ui-shared';
+import { useMailstoreServers } from '@zextras/ui-shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -48,7 +48,6 @@ export const DashboardServerList = ({
 }: DashboardServerListProps) => {
   const [t] = useTranslation();
   const { data: mailstoresList = [] } = useMailstoreServers();
-  const isAdvanced = useIsAdvanced();
   const [limit, setLimit] = useState(DEFAULT_PAGE_SIZE);
   const [offset, setOffset] = useState(0);
 
@@ -79,28 +78,13 @@ export const DashboardServerList = ({
               as="span"
               size="small"
               weight="regular"
-              color="gray6"
+              color="on-accent"
               key={`core-${item?.id}`}
               style={getVersionTextStyle()}
               onClick={stopClickPropagation}
             >
               {serverVersion}
             </ds-text>,
-            isAdvanced ? (
-              <ds-text
-                as="span"
-                size="small"
-                weight="regular"
-                color="gray6"
-                key={`advanced-${item?.id}`}
-                style={getVersionTextStyle()}
-                onClick={stopClickPropagation}
-              >
-                {serverVersion}
-              </ds-text>
-            ) : (
-              ''
-            ),
             <ds-text
               as="span"
               size="small"
@@ -109,9 +93,7 @@ export const DashboardServerList = ({
               key={`description-${item?.id}`}
               onClick={stopClickPropagation}
             >
-              {item && item?.a
-                ? item?.a.find((attribute) => attribute?.n === 'description')?._content
-                : ''}
+              {item?.a ? item.a.find((attribute) => attribute?.n === 'description')?._content : ''}
             </ds-text>,
           ],
         }))
@@ -121,19 +103,13 @@ export const DashboardServerList = ({
     {
       id: 'server_name',
       label: t('dashboard.server_name', 'Server name'),
-      width: '25%',
+      width: '40%',
       bold: true,
     },
     {
       id: 'carbonio_core',
       label: t('dashboard.core_version', 'Core Version'),
       width: '20%',
-      bold: true,
-    },
-    {
-      id: 'carbonio',
-      label: '',
-      width: isAdvanced ? '20%' : '0%',
       bold: true,
     },
     {

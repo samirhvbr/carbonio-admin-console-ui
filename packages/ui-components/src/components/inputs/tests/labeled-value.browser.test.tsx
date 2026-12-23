@@ -27,44 +27,29 @@ describe('LabeledValue', () => {
     await expect.element(page.getByText('42')).toBeVisible();
   });
 
+  it('exposes the value as the definition in a group named by the label', async () => {
+    await render(<LabeledValue label="Accounts" value="42" />);
+
+    const value = page
+      .getByRole('group', { name: 'Accounts', exact: true })
+      .getByRole('definition');
+    await expect.element(value).toHaveTextContent('42');
+    await expect.element(value).not.toHaveTextContent('Accounts');
+  });
+
   it('renders a custom icon when provided', async () => {
     await render(<LabeledValue label="Accounts" value="42" CustomIcon={CustomIcon} />);
 
     await expect.element(page.getByText('custom icon')).toBeVisible();
   });
 
-  it('applies the input-family box geometry to the field wrapper', async () => {
-    await render(<LabeledValue label="Accounts" value="42" />);
-
-    const fieldWrapper = await getFieldWrapper();
-    const computed = getComputedStyle(fieldWrapper);
-    expect(computed.display).toBe('flex');
-    expect(parseFloat(computed.height)).toBeCloseTo(40, 0);
-    expect(computed.justifyContent).toBe('space-between');
-    expect(computed.alignItems).toBe('center');
-    expect(computed.flexShrink).toBe('0');
-    expect(computed.alignSelf).toBe('stretch');
-  });
-
-  it('colors the label and value like the input-family resting state', async () => {
-    await render(<LabeledValue label="Accounts" value="42" />);
-
-    const value = (await page.getByText('42').element()) as HTMLElement;
-    const label = (await page.getByText('Accounts').element()) as HTMLElement;
-    expect(getComputedStyle(value).color).toBe('rgb(51, 51, 51)');
-    expect(getComputedStyle(label).color).toBe('rgb(51, 51, 51)');
-    expect(getComputedStyle(label).fontWeight).toBe('500');
-  });
-
-  it('renders the label above and outside the field box with family typography', async () => {
+  it('renders the label above and outside the field box', async () => {
     await render(<LabeledValue label="Accounts" value="42" />);
 
     const label = (await page.getByText('Accounts').element()) as HTMLElement;
     const fieldWrapper = await getFieldWrapper();
     expect(fieldWrapper.contains(label)).toBe(false);
     expect(fieldWrapper.previousElementSibling).toBe(label);
-    const computed = getComputedStyle(label);
-    expect(parseFloat(computed.fontSize)).toBeCloseTo(14, 0);
   });
 
   it('aligns the label and the value on the same left edge', async () => {

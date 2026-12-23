@@ -4,9 +4,10 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { useLicenseInfo } from '@zextras/ui-shared';
+import { useLicenseV1Info } from '@zextras/ui-shared';
 import { differenceInCalendarDays, format } from 'date-fns';
 import { TFunction } from 'i18next';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DATE_FORMAT } from '../../constants';
@@ -29,24 +30,25 @@ function getDaysLeftLabel(t: TFunction, daysLeft: number): string {
 }
 
 export const SubscriptionExpiry = () => {
+  const titleId = useId();
   const { t } = useTranslation();
 
-  const { data: licenseData } = useLicenseInfo();
+  const { data: licenseData } = useLicenseV1Info();
 
-  const dateEnd = licenseData?.response?.dateEnd;
+  const endDate = licenseData?.endDate;
 
-  const expirationDateLabel = dateEnd ? format(dateEnd, DATE_FORMAT) : '';
-  const daysLeft = dateEnd ? Math.max(0, differenceInCalendarDays(dateEnd, new Date())) : 0;
+  const expirationDateLabel = endDate ? format(endDate, DATE_FORMAT) : '';
+  const daysLeft = endDate ? Math.max(0, differenceInCalendarDays(endDate, new Date())) : 0;
   const daysLeftLabel = getDaysLeftLabel(t, daysLeft);
   return (
-    <div className={styles.card}>
-      <ds-text size="small" as="span" color="gray0">
+    <section className={styles.card} aria-labelledby={titleId}>
+      <ds-text size="small" as="span" color="gray0" id={titleId}>
         {t('core.subscription.expiration', 'Expires on')}
       </ds-text>
       <ds-text weight="bold" color="gray0" style={{ fontSize: '1.5rem' }}>
         {expirationDateLabel}
       </ds-text>
       <ds-text style={{ paddingTop: '1rem' }}>{daysLeftLabel}</ds-text>
-    </div>
+    </section>
   );
 };

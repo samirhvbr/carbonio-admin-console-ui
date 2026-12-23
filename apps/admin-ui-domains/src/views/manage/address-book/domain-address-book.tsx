@@ -88,7 +88,7 @@ const AddressBookAccountRow = ({
         flexShrink: 0,
       }}
     >
-      <ds-text as="span" size="small" weight="bold" color="primary">
+      <ds-text as="span" size="small" weight="bold" color="primary-text">
         {getAccountAvatarLabel(entry.account)}
       </ds-text>
     </Container>
@@ -232,7 +232,11 @@ export const DomainAddressBook = () => {
       </Container>
 
       {isAddOpen && (
-        <ModalOverlay open={isAddOpen} maxWidth="58.75rem">
+        <ModalOverlay
+          open={isAddOpen}
+          label={t('label.expose_a_new_address_book', 'Expose a new address book')}
+          maxWidth="58.75rem"
+        >
           <AddAddressBookPanel
             domainName={domainName}
             existingEntries={entries}
@@ -242,7 +246,11 @@ export const DomainAddressBook = () => {
       )}
 
       {activeEntry && (
-        <ModalOverlay open={Boolean(activeEntry)} maxWidth="58.75rem">
+        <ModalOverlay
+          open={Boolean(activeEntry)}
+          label={activeEntry?.account ?? ''}
+          maxWidth="58.75rem"
+        >
           <AddressBookDetailPanel
             domainName={domainName}
             entry={activeEntry}

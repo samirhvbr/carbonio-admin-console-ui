@@ -42,15 +42,15 @@ export const OperationStateDetailPanel = ({
   const [isSelectedRow, setIsSelectedRow] = useState<Array<string>>([]);
 
   useEffect(() => {
-    if (isError) {
-      createSnackbar({
-        key: '1',
-        severity: 'error',
-        label: t('label.operation.get_all_operation_error', '{{name}}', {
-          name: '',
-        }),
-      });
+    if (!isError) {
+      return undefined;
     }
+    return createSnackbar({
+      severity: 'error',
+      label: t('label.operation.get_all_operation_error', '{{name}}', {
+        name: '',
+      }),
+    });
   }, [createSnackbar, isError, t]);
 
   const closeHandler = (): void => {
@@ -83,7 +83,13 @@ export const OperationStateDetailPanel = ({
   return (
     <>
       {wizardDetailToggle && (
-        <ModalOverlay open={wizardDetailToggle}>
+        <ModalOverlay
+          open={wizardDetailToggle}
+          label={t('operations.operationname_on_servername', '{{operationName}} on {{serverName}}', {
+            operationName: selectedData?.name,
+            serverName: selectedData?.serverName,
+          })}
+        >
           <OperationsWizardDetailPanel
             setWizardDetailToggle={setWizardDetailToggle}
             setOpen={setOpen}
@@ -97,7 +103,7 @@ export const OperationStateDetailPanel = ({
         crossAlignment="flex-start"
         mainAlignment="flex-start"
         style={{ overflowY: 'auto', position: 'relative' }}
-        background="white"
+        background="gray6"
       >
         <DeleteOperationsModal
           open={open}
@@ -122,6 +128,7 @@ export const OperationStateDetailPanel = ({
           <Row width="100%" padding={{ top: 'large' }}>
             {operationsData && (
               <OperationsTable
+                label={t(headingKey, headingDefault)}
                 operations={operationsData}
                 headers={operationsHeader}
                 donePanel={false}

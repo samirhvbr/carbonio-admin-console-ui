@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ZIMBRA_ADMIN_URN } from '../../../constants';
 import { useModifyDomain } from '../../../services/use-modify-domain';
-import { virtualHostsFormSchema,type VirtualHostsFormValues } from './schema';
+import { virtualHostsFormSchema, type VirtualHostsFormValues } from './schema';
 import { buildVirtualHostAttributes } from './utils';
 
 type ModifyDomainWarning = { type?: string; message?: string };
@@ -49,24 +49,20 @@ export function useVirtualHostsForm({ defaultValues, zimbraId }: UseVirtualHosts
         })) as ModifyDomainResult;
 
         if (Array.isArray(result?.warning) && result.warning.length > 0) {
-          result.warning.forEach((warning) => {
-            createSnackbar({
-              key: `warning-${warning.type ?? 'virtual-host'}`,
-              severity: 'warning',
-              label:
-                warning.message ??
-                t('label.warning_message', 'A warning occurred during the operation'),
-              autoHideTimeout: 5000,
-              hideButton: true,
-              replace: false,
-            });
+          const fallbackWarning = t(
+            'label.warning_message',
+            'A warning occurred during the operation',
+          );
+          createSnackbar({
+            severity: 'warning',
+            label: result.warning.map((warning) => warning.message ?? fallbackWarning).join('; '),
           });
         }
 
         formApi.reset(value, { keepDefaultValues: true });
         if (zimbraId) {
-          queryClient.invalidateQueries({ queryKey: domainByIdKey(zimbraId, 1) });
-          queryClient.invalidateQueries({ queryKey: domainByIdKey(zimbraId, 0) });
+          void queryClient.invalidateQueries({ queryKey: domainByIdKey(zimbraId, 1) });
+          void queryClient.invalidateQueries({ queryKey: domainByIdKey(zimbraId, 0) });
         }
       } catch {
         // Mutation hook already reports errors via snackbar.

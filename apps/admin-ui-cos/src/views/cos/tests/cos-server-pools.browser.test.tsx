@@ -112,6 +112,20 @@ describe('CosServerPools', () => {
       await expect.element(page.getByText('mail-server-3')).toBeVisible();
     });
 
+    it('should render the page title as a level 2 heading', async () => {
+      await setupServerPoolsTest();
+      await expect
+        .element(page.getByRole('heading', { name: 'Server Pools', exact: true, level: 2 }))
+        .toBeVisible();
+    });
+
+    it('should name the server table after the page title', async () => {
+      await setupServerPoolsTest();
+      await expect
+        .element(page.getByRole('table', { name: 'Server Pools', exact: true }))
+        .toBeVisible();
+    });
+
     it('should show Enabled and Disabled status labels in the table', async () => {
       await setupServerPoolsTest();
       await expect.element(page.getByText('mail-server-1')).toBeVisible();
@@ -178,7 +192,7 @@ describe('CosServerPools', () => {
       expect(requestBody._jsns).toBe('urn:zimbraAdmin');
       expect(requestBody.id._content).toBe(COS_ID);
       const poolAttrs = requestBody.a.filter((a: { n: string }) => a.n === 'zimbraMailHostPool');
-      expect(poolAttrs.length).toBe(3);
+      expect(poolAttrs).toHaveLength(3);
       expect(poolAttrs.map((a: { _content: string }) => a._content)).toEqual([
         'server-1-id',
         'server-2-id',
@@ -233,7 +247,7 @@ describe('CosServerPools', () => {
       const requestBody = (await modifyCosPromise) as ModifyCosBody;
       expect(requestBody.id._content).toBe(COS_ID);
       const poolAttrs = requestBody.a.filter((a: { n: string }) => a.n === 'zimbraMailHostPool');
-      expect(poolAttrs.length).toBe(1);
+      expect(poolAttrs).toHaveLength(1);
       expect(poolAttrs[0]._content).toBe('server-2-id');
     });
 
@@ -268,7 +282,7 @@ describe('CosServerPools', () => {
 
       const requestBody = (await modifyCosPromise) as ModifyCosBody;
       const poolAttrs = requestBody.a.filter((a: { n: string }) => a.n === 'zimbraMailHostPool');
-      expect(poolAttrs.length).toBe(1);
+      expect(poolAttrs).toHaveLength(1);
       expect(poolAttrs[0]._content).toBe('');
     });
 

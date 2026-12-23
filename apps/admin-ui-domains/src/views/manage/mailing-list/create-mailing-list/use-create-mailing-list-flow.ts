@@ -35,17 +35,13 @@ export function useCreateMailingListFlow(onClose: () => void) {
 
   function showRequestError(label: string): void {
     createSnackbar({
-      key: 'error',
       severity: 'error',
       label,
-      autoHideTimeout: 3000,
-      hideButton: true,
-      replace: true,
     });
   }
 
   function invalidateLists(): void {
-    queryClient.invalidateQueries({ queryKey: domainQueryKeys.distributionLists() });
+    void queryClient.invalidateQueries({ queryKey: domainQueryKeys.accountListDirectory.base() });
   }
 
   function callAllRequests(requests: Array<Promise<any>>): void {
@@ -126,15 +122,11 @@ export function useCreateMailingListFlow(onClose: () => void) {
       }
       onClose();
       createSnackbar({
-        key: 'success',
         severity: 'success',
         label: t('label.the_has_been_created_success', {
           name,
           defaultValue: 'The {{name}} has been created successfully',
         }),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
     },
     onError: (error, variables) => {

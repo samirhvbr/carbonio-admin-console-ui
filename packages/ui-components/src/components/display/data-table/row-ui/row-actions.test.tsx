@@ -5,7 +5,7 @@
  */
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { TableUiProvider, useTableUi } from '../table-ui-store';
@@ -85,7 +85,7 @@ function ModalFlag({ value }: { value: boolean }) {
 /** Mirrors the store's rowMenuOpen slice into a callback for assertions. */
 function RowMenuOpenProbe({ onValue }: { onValue: (value: boolean) => void }) {
   const rowMenuOpen = useTableUi((s) => s.rowMenuOpen);
-  useEffect(() => {
+  useLayoutEffect(() => {
     onValue(rowMenuOpen);
   }, [onValue, rowMenuOpen]);
   return null;
@@ -184,5 +184,59 @@ describe('DataTableRowActions', () => {
     await waitFor(() => {
       expect(values[values.length - 1]).toBe(false);
     });
+  });
+
+  it('does not select a disabled menu item', async () => {
+    const onSelect = vi.fn();
+    const actions: Array<DataTableRowAction> = [
+      { id: 'open', label: 'Open details' },
+      {
+        id: 'delete',
+        label: 'Delete connector',
+        danger: true,
+        disabled: true,
+        disabledTooltip: 'S3 connector is in use and cannot be deleted',
+      },
+    ];
+    render(
+      <TableUiProvider>
+        <DataTableRowActions
+          rowLabel="Row 1"
+          actions={actions}
+          open
+          onToggle={vi.fn()}
+          onClose={vi.fn()}
+          onSelect={onSelect}
+        />
+      </TableUiProvider>,
+    );
+    const deleteItem = await screen.findByRole('menuitem', { name: 'Delete connector' });
+    expect(deleteItem).toHaveProperty('disabled', true);
+    fireEvent.click(deleteItem);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(screen.getByRole('menu')).toBeTruthy();
+  });
+
+  it('fires onSelect immediately in direct mode without opening a menu', () => {
+    const onSelect = vi.fn();
+    render(
+      <TableUiProvider>
+        <DataTableRowActions
+          rowLabel="Row 1"
+          actions={testActions}
+          mode="direct"
+          open={false}
+          onToggle={vi.fn()}
+          onClose={vi.fn()}
+          onSelect={onSelect}
+        />
+      </TableUiProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Open details for Row 1' }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'open', label: 'Open details' }),
+    );
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 });

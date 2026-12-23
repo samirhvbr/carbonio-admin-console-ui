@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { TOO_MANY_SEARCH_RESULTS_ERROR } from '../../constants';
 import { generateSnackbarFromError, resolveErrorLabel } from '../generate-snackbar-error';
 
-const t = ((_key: string, fallback?: string) => fallback ?? _key) as TFunction;
+const t = ((_key: string, fallback?: string) => fallback ?? _key) as unknown as TFunction;
 
 describe('resolveErrorLabel', () => {
   it('should return the string as-is when the error is a string', () => {
@@ -46,12 +46,8 @@ describe('generateSnackbarFromError', () => {
     const result = generateSnackbarFromError(error, t);
 
     expect(result).toEqual({
-      key: 'error',
       severity: 'error',
       label: 'The number of results exceeded the limit. Please use search to refine the results.',
-      autoHideTimeout: 3000,
-      hideButton: true,
-      replace: true,
     });
   });
 
@@ -76,10 +72,6 @@ describe('generateSnackbarFromError', () => {
   it('should always return correct snackbar structure', () => {
     const result = generateSnackbarFromError(new Error('test'), t);
 
-    expect(result).toHaveProperty('key', 'error');
     expect(result).toHaveProperty('severity', 'error');
-    expect(result).toHaveProperty('autoHideTimeout', 3000);
-    expect(result).toHaveProperty('hideButton', true);
-    expect(result).toHaveProperty('replace', true);
   });
 });

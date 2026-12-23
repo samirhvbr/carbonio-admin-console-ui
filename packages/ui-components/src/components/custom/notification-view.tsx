@@ -39,7 +39,7 @@ const DEFAULT_PAGE_SIZE = 10;
 
 const copyTextToClipboard = (text: string): void => {
   if (navigator) {
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
   }
 };
 
@@ -116,18 +116,15 @@ export const NotificationView = ({ isShowTitle, isAddPadding = false }: Notifica
   const readUnreadMutation = useReadUnreadNotification();
 
   useEffect(() => {
-    if (error) {
-      createSnackbar({
-        key: 'error',
-        severity: 'error',
-        label:
-          error?.message ||
-          t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
-      });
+    if (!error) {
+      return undefined;
     }
+    return createSnackbar({
+      severity: 'error',
+      label:
+        error.message ||
+        t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
+    });
   }, [error, t, createSnackbar]);
 
   const notificationCount = {
@@ -258,14 +255,10 @@ export const NotificationView = ({ isShowTitle, isAddPadding = false }: Notifica
 		`;
     copyTextToClipboard(notificationItem);
     createSnackbar({
-      key: 'success',
       severity: 'success',
       label:
         t('notification.copy_notification_successfully', 'Notification copied successfully') ??
         'Notification copied successfully',
-      autoHideTimeout: 3000,
-      hideButton: true,
-      replace: true,
     });
   };
 
@@ -311,6 +304,7 @@ export const NotificationView = ({ isShowTitle, isAddPadding = false }: Notifica
             <ds-page-shimmer></ds-page-shimmer>
           ) : (
             <Table
+              label={t('notification.notifications_list', "Notifications' List")}
               selectedRows={selectedRow}
               rows={notificationRows.slice(offset, offset + limit)}
               headers={headers}
@@ -336,7 +330,12 @@ export const NotificationView = ({ isShowTitle, isAddPadding = false }: Notifica
         </Container>
       )}
       {showNotificationDetail && selectedNotification && (
-        <ModalOverlay open={showNotificationDetail}>
+        <ModalOverlay
+          open={showNotificationDetail}
+          label={`${t('notification.notification_details', 'Notification Details')} | ${
+            selectedNotification?.server ?? ''
+          }`}
+        >
           <NotificationDetail
             notification={selectedNotification}
             setShowNotificationDetail={setShowNotificationDetail}

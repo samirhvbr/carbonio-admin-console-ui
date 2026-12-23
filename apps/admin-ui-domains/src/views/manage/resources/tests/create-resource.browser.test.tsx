@@ -21,7 +21,7 @@ function setup(onClose = vi.fn()) {
     name: DOMAIN_NAME,
     a: [{ n: 'zimbraDomainName', _content: DOMAIN_NAME }],
   });
-  queryClient.setQueryData(['cos', 'list', '', 0, 0], {
+  queryClient.setQueryData(['cos', 'list', '', null, 0, 0, null, null, null], {
     cos: [{ id: 'cos-1', name: 'Default', a: [] }],
     searchTotal: 1,
     more: false,
@@ -40,6 +40,14 @@ describe('CreateResource (browser)', () => {
     await expect.element(page.getByText('Create Resource')).toBeVisible();
   });
 
+  it('exposes the panel as a dialog named by its title, holding the wizard actions', async () => {
+    await setup();
+
+    const dialog = page.getByRole('dialog', { name: 'Create Resource', exact: true });
+    await expect.element(dialog).toBeVisible();
+    await expect.element(dialog.getByRole('button', { name: 'NEXT', exact: true })).toBeVisible();
+  });
+
   it('renders the details step', async () => {
     await setup();
 
@@ -55,7 +63,7 @@ describe('CreateResource (browser)', () => {
       name: DOMAIN_NAME,
       a: [{ n: 'zimbraDomainName', _content: DOMAIN_NAME }],
     });
-    queryClient.setQueryData(['cos', 'list', '', 0, 0], {
+    queryClient.setQueryData(['cos', 'list', '', null, 0, 0, null, null, null], {
       cos: [{ id: 'cos-1', name: 'Default', a: [] }],
       searchTotal: 1,
       more: false,

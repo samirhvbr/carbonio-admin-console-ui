@@ -1,3 +1,131 @@
+## [0.45.0](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.44.0...v0.45.0) (2026-12-23)
+
+### Features
+
+* enable new features in resources datatable ([#1477](https://github.com/zextras/carbonio-admin-console-ui/issues/1477)) ([465bc05](https://github.com/zextras/carbonio-admin-console-ui/commit/465bc051a009deaf7297e463b68feff508472178))
+
+## [0.44.0](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.43.0...v0.44.0) (2026-12-23)
+
+### Features
+
+* enable dark mode for admin panel ([#1476](https://github.com/zextras/carbonio-admin-console-ui/issues/1476)) ([a0823b3](https://github.com/zextras/carbonio-admin-console-ui/commit/a0823b3fb67023bbaad3ba939d2ea042373043a2))
+
+## [0.43.0](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.42.2...v0.43.0) (2026-12-22)
+
+### Features
+
+* **scripts/seed:** add seeder wrapper delegating to carbonio-admin-seeder ([#1479](https://github.com/zextras/carbonio-admin-console-ui/issues/1479)) ([c211496](https://github.com/zextras/carbonio-admin-console-ui/commit/c2114964538cb18b2a93b0a1006c9864189d0066))
+
+## [0.42.2](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.42.1...v0.42.2) (2026-12-21)
+
+### Bug Fixes
+
+* **edit-account:** fix account delegates section ([#1470](https://github.com/zextras/carbonio-admin-console-ui/issues/1470)) ([7a6de7e](https://github.com/zextras/carbonio-admin-console-ui/commit/7a6de7e2e1e68afcb09bf985a063ef71f65b3cf9))
+* fixed backup available space ([#1475](https://github.com/zextras/carbonio-admin-console-ui/issues/1475)) ([251af83](https://github.com/zextras/carbonio-admin-console-ui/commit/251af8335150c2c2cc748c04fbd40da2e26b23df))
+
+## [0.42.1](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.42.0...v0.42.1) (2026-12-18)
+
+### Bug Fixes
+
+* CO-5055 feature flag name renamed with loginAsUserDisabled ([#1471](https://github.com/zextras/carbonio-admin-console-ui/issues/1471)) ([abb7066](https://github.com/zextras/carbonio-admin-console-ui/commit/abb706662050d2797f2637ae02ff4e6c1139474c))
+
+## [0.42.0](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.41.2...v0.42.0) (2026-12-18)
+
+### Features
+
+* distribution list data table integrate ([#1463](https://github.com/zextras/carbonio-admin-console-ui/issues/1463)) ([9e3aa23](https://github.com/zextras/carbonio-admin-console-ui/commit/9e3aa2350de382f5e314a323fb03b29292223765))
+
+## [0.41.2](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.41.1...v0.41.2) (2026-12-16)
+
+### Bug Fixes
+
+* **admin-ui-domains/use-cos-detail:** read edition from _attrs ([#1468](https://github.com/zextras/carbonio-admin-console-ui/issues/1468)) ([ec401c6](https://github.com/zextras/carbonio-admin-console-ui/commit/ec401c6e531090ab2e703442ca03808032dcc484))
+* CO-5011 ce pass loginAs to changeAdminOption ([#1464](https://github.com/zextras/carbonio-admin-console-ui/issues/1464)) ([#1465](https://github.com/zextras/carbonio-admin-console-ui/issues/1465)) ([7fb43e4](https://github.com/zextras/carbonio-admin-console-ui/commit/7fb43e4f5400c94b454da3ae2d6409b3055a8ce6))
+
+## [0.41.1](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.41.0...v0.41.1) (2026-12-10)
+
+### Bug Fixes
+
+* CO-5011 ce pass loginAs to changeAdminOption ([#1464](https://github.com/zextras/carbonio-admin-console-ui/issues/1464)) ([69b3933](https://github.com/zextras/carbonio-admin-console-ui/commit/69b39330c6330121090f183384ad0cf106bdd0e1))
+
+## [0.41.0](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.40.0...v0.41.0) (2026-12-08)
+
+### Features
+
+* implement data table to COS list ([#1460](https://github.com/zextras/carbonio-admin-console-ui/issues/1460)) ([60d79f6](https://github.com/zextras/carbonio-admin-console-ui/commit/60d79f65490431b665b72d107253d1614e3b3c4c))
+
+## [0.40.0](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.39.3...v0.40.0) (2026-12-03)
+
+### Features
+
+* Quota notification message settings on CoS and account pages ([615d6ae](https://github.com/zextras/carbonio-admin-console-ui/commit/615d6aec104e33b7f876d96954c18b9f7dd0b1c9))
+
+## [0.39.3](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.39.2...v0.39.3) (2026-12-03)
+
+### Bug Fixes
+
+* display unfiltered account count in header while filtering table ([#1459](https://github.com/zextras/carbonio-admin-console-ui/issues/1459)) ([35194b9](https://github.com/zextras/carbonio-admin-console-ui/commit/35194b95d471b4af2dabc5d32bf478e159b0efa5))
+
+## [0.39.2](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.39.1...v0.39.2) (2026-12-02)
+
+### Bug Fixes
+
+* **snackbar:** introduce accessible, severity-driven snackbars ([#1457](https://github.com/zextras/carbonio-admin-console-ui/issues/1457)) ([5714dd5](https://github.com/zextras/carbonio-admin-console-ui/commit/5714dd563a918094f8dd8a1f187dcafe359ebab7))
+
+## [0.39.1](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.39.0...v0.39.1) (2026-12-02)
+
+### Bug Fixes
+
+* login as button enabled with future flag ([#1458](https://github.com/zextras/carbonio-admin-console-ui/issues/1458)) ([21d1b2d](https://github.com/zextras/carbonio-admin-console-ui/commit/21d1b2de98607823b491b3b1ed6715448fb45697))
+
+## [0.39.0](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.38.1...v0.39.0) (2026-12-01)
+
+### Features
+
+* [CO-4865] add permission to adminLoginAs ([#1455](https://github.com/zextras/carbonio-admin-console-ui/issues/1455)) ([8cd5d8e](https://github.com/zextras/carbonio-admin-console-ui/commit/8cd5d8e3ad2c56bdae77f7ee2bdcb1fd6e813912))
+
+## [0.38.1](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.38.0...v0.38.1) (2026-11-30)
+
+### Bug Fixes
+
+* **ui-shared:** fix license checks capabilities endpoint ([#1452](https://github.com/zextras/carbonio-admin-console-ui/issues/1452)) ([4ada4aa](https://github.com/zextras/carbonio-admin-console-ui/commit/4ada4aa5bb903cbcac19b7282e95f7a2dff77c38))
+
+## [0.38.0](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.37.1...v0.38.0) (2026-11-30)
+
+### Features
+
+* **admin-ui-domains:** implement domain list data table ([#1451](https://github.com/zextras/carbonio-admin-console-ui/issues/1451)) ([c78a4e8](https://github.com/zextras/carbonio-admin-console-ui/commit/c78a4e8d397840dc576658702dfdf50fc11e2317))
+
+## [0.37.1](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.37.0...v0.37.1) (2026-11-27)
+
+### Other changes
+
+* **dropdown:** improve dropdown accessibility ([#1450](https://github.com/zextras/carbonio-admin-console-ui/issues/1450)) ([afa8567](https://github.com/zextras/carbonio-admin-console-ui/commit/afa85679e5b74d560e9a6600ddb417f874bd19a1))
+
+## [0.37.0](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.36.0...v0.37.0) (2026-11-24)
+
+### Features
+
+* add metered license subscription page ([#1448](https://github.com/zextras/carbonio-admin-console-ui/issues/1448)) ([4fed0be](https://github.com/zextras/carbonio-admin-console-ui/commit/4fed0be8686e2bf80c93fac57505e5ccb5ca5843))
+
+## [0.36.0](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.35.5...v0.36.0) (2026-11-24)
+
+### Features
+
+* **admin-ui-domains:** migrate Manage Accounts to DataTable ([#1383](https://github.com/zextras/carbonio-admin-console-ui/issues/1383)) ([2a3d5c0](https://github.com/zextras/carbonio-admin-console-ui/commit/2a3d5c05b74b98c8a1ce2e61c8aa59c3a60ce3fa))
+
+## [0.35.5](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.35.4...v0.35.5) (2026-11-19)
+
+### Other changes
+
+* [CO-4806] stop requesting the GetInfo zimlets section ([#1447](https://github.com/zextras/carbonio-admin-console-ui/issues/1447)) ([ef6554c](https://github.com/zextras/carbonio-admin-console-ui/commit/ef6554cec7e81be7ffe70b33af0bdf561e9d27f1))
+
+## [0.35.4](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.35.3...v0.35.4) (2026-11-19)
+
+### Bug Fixes
+
+* [CO-4469] MigrateBackupVolume Admin UI fix ([#1445](https://github.com/zextras/carbonio-admin-console-ui/issues/1445)) ([d01fe61](https://github.com/zextras/carbonio-admin-console-ui/commit/d01fe613bee663ffa81ef896927736e090788adf))
+
 ## [0.35.3](https://github.com/zextras/carbonio-admin-console-ui/compare/v0.35.2...v0.35.3) (2026-11-11)
 
 ### Bug Fixes

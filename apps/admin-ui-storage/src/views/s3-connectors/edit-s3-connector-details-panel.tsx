@@ -43,7 +43,7 @@ import {
   s3ConnectorSchema,
 } from './s3-connector-schema';
 import type { S3ConnectorFormValues } from './s3-connector-types';
-import { parseBackupUsage, parseVolumeUsage } from './utils/s3-connector-usage';
+import { isS3ConnectorUnused, parseBackupUsage, parseVolumeUsage } from './utils/s3-connector-usage';
 import { VerifyChangesModal } from './verify-changes-modal';
 
 const GENERAL_TAB = 'general';
@@ -73,26 +73,6 @@ function getCredentialPayload(
 
 function normalizeOptionalValue(value: string): string {
   return value.trim() || '-';
-}
-
-function isConnectorUnused(connectorDetail: S3ConnectorRow | undefined): boolean {
-  const usageCandidates = [
-    connectorDetail?.['usage in external backup'],
-    connectorDetail?.['usage in powerstore volumes'],
-    connectorDetail?.['usage in powerstore volume'],
-    connectorDetail?.usage,
-  ];
-
-  return usageCandidates.every((value) => {
-    if (Array.isArray(value)) return value.length === 0;
-    if (typeof value === 'string') {
-      const normalized = value.trim().toLowerCase();
-      return (
-        normalized === '' || normalized === 'unused' || normalized === '-' || normalized === 'none'
-      );
-    }
-    return !value;
-  });
 }
 
 type ReusedDefaultTabBarProps = {
@@ -378,7 +358,7 @@ export function EditS3ConnectorDetailPanel({
     .filter((field) => field.changed)
     .map(({ label, value }) => ({ label, value }));
 
-  const showDeleteConnector = isConnectorUnused(connectorDetail);
+  const showDeleteConnector = isS3ConnectorUnused(connectorDetail);
 
   async function saveChanges(): Promise<{ ok: boolean; errorDetails?: CheckResult }> {
     const v = form.state.values;
@@ -416,12 +396,8 @@ export function EditS3ConnectorDetailPanel({
       setIsVerifyModalOpen(true);
     } else if (!isDirty) {
       createSnackbar({
-        key: 'no-changes',
         severity: 'info',
         label: t('label.no_changes_have_been_made', 'No changes have been made'),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
     }
   }
@@ -525,7 +501,7 @@ export function EditS3ConnectorDetailPanel({
           mainAlignment="flex-start"
           crossAlignment="center"
           orientation="horizontal"
-          background="white"
+          background="gray6"
           width="fill"
           height="4.15rem"
         >
@@ -549,7 +525,7 @@ export function EditS3ConnectorDetailPanel({
           padding={{ all: 'small' }}
           mainAlignment="flex-start"
           crossAlignment="flex-start"
-          background="white"
+          background="gray6"
           width="fill"
         >
           <TabBar
@@ -567,7 +543,7 @@ export function EditS3ConnectorDetailPanel({
           padding={{ left: 'large', right: 'large' }}
           mainAlignment="flex-start"
           crossAlignment="flex-start"
-          background="white"
+          background="gray6"
           style={{ overflow: 'auto' }}
         >
           {selectedTab === GENERAL_TAB && (
@@ -917,7 +893,7 @@ export function EditS3ConnectorDetailPanel({
         <ds-divider></ds-divider>
         <Row
           width="100%"
-          background="white"
+          background="gray6"
           padding={{ all: 'large' }}
           mainAlignment="space-between"
           crossAlignment="center"

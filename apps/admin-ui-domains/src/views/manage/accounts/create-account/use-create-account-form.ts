@@ -64,6 +64,7 @@ export function useCreateAccountForm(props: CreateAccountProps): {
   setActiveStep: (step: string) => void;
   isSubmitting: boolean;
   submitAttempted: boolean;
+  isDomainLoaded: boolean;
   handleCreateClick: () => void;
   handleNextClick: () => void;
   handleCreateAnotherAccount: () => void;
@@ -95,12 +96,8 @@ export function useCreateAccountForm(props: CreateAccountProps): {
         form.setFieldValue('name', data?.account?.[0]?.name ?? '');
 
         createSnackbar({
-          key: 'success',
           severity: 'success',
           label: t('label.account_created_successfully', 'The account has been created successfully'),
-          autoHideTimeout: 3000,
-          hideButton: true,
-          replace: true,
         });
 
         if (isAdvanced) {
@@ -141,6 +138,10 @@ export function useCreateAccountForm(props: CreateAccountProps): {
   };
 
   const handleCreateClick = (): void => {
+    // The account name is built from the selected domain; without it the request targets "@undefined".
+    if (!domainName) {
+      return;
+    }
     setSubmitAttempted(true);
     void form.handleSubmit();
   };
@@ -175,6 +176,7 @@ export function useCreateAccountForm(props: CreateAccountProps): {
     setActiveStep,
     isSubmitting: createAccountMutation.isPending,
     submitAttempted,
+    isDomainLoaded: Boolean(domainName),
     handleCreateClick,
     handleNextClick,
     handleCreateAnotherAccount,

@@ -32,10 +32,12 @@ type PoliciesValues = Array<Record<string, PolicyEntry>>;
 const SERVICE_KEYS = [
   'WebAdminUI',
   'WebUI',
+  'ZmWebUI',
   'MobileApp',
   'EAS',
   'DesktopApp',
   'Dav',
+  'Cli',
   'Pop3',
   'Imap',
   'Smtp',
@@ -44,13 +46,15 @@ const SERVICE_KEYS = [
 const SERVICE_LABELS = [
   'Admin API',
   'WebUI',
+  'Legacy Web UI',
   'Mobile Apps',
   'ActiveSync',
   'DesktopSync',
   'DAV',
+  'CLI',
   'POP',
   'IMAP',
-  'SMTP',
+  'SMTP/SOAP',
 ];
 
 function buildDefaultValues(): PoliciesValues {
@@ -142,6 +146,20 @@ describe('GlobalTwoFactorAuth (browser)', () => {
         .toBeVisible();
       for (const label of SERVICE_LABELS) {
         await expect.element(page.getByText(label, { exact: true })).toBeVisible();
+      }
+    });
+
+    it('names each service row and the apply-to-all row as groups', async () => {
+      await setup();
+
+      for (const name of ['All services', 'Admin API', 'ActiveSync']) {
+        await expect
+          .element(
+            page
+              .getByRole('group', { name, exact: true })
+              .getByRole('textbox', { name: 'Trusted Networks (IP ranges)', exact: true }),
+          )
+          .toBeVisible();
       }
     });
 

@@ -103,25 +103,14 @@ const OtpWizardStepView = ({
         onSuccess: (): void => {
           setSendEmailTo([]);
           createSnackbar({
-            key: 'success',
             severity: 'success',
             label: t('domain.editAccount.otpSentSuccessfully', 'OTP has been sent successfully'),
-            autoHideTimeout: 3000,
-            hideButton: true,
-            replace: true,
           });
         },
         onError: (): void => {
           createSnackbar({
-            key: 'error',
             severity: 'error',
-            label: t(
-              'label.something_wrong_error_msg',
-              'Something went wrong. Please try again.',
-            ),
-            autoHideTimeout: 3000,
-            hideButton: true,
-            replace: true,
+            label: t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
           });
         },
       },
@@ -132,7 +121,15 @@ const OtpWizardStepView = ({
     <Container mainAlignment="flex-start">
       <Row padding={{ top: 'large', left: 'large' }} width="100%" mainAlignment="space-between">
         <Row width="40%" mainAlignment="flex-start">
-          <QRCodeSVG data-testid="qrcode-password" size={179} value={qrData} />
+          <div className={styles.pinLight}>
+            <QRCodeSVG
+              data-testid="qrcode-password"
+              role="img"
+              aria-label={t('label.otp_qr_code', 'QR code')}
+              size={179}
+              value={qrData}
+            />
+          </div>
         </Row>
         <Row width="60%" mainAlignment="flex-start">
           <Container>

@@ -57,23 +57,15 @@ function useActiveSyncSnackbar() {
 
   function success(label: string): void {
     createSnackbar({
-      key: 'success',
       severity: 'success',
       label,
-      autoHideTimeout: 3000,
-      hideButton: true,
-      replace: true,
     });
   }
 
   function error(err: unknown): void {
     createSnackbar({
-      key: 'error',
       severity: 'error',
       label: soapErrorMessage(err, t('label.something_wrong_error_msg', FALLBACK_ERROR)),
-      autoHideTimeout: 3000,
-      hideButton: true,
-      replace: true,
     });
   }
 
@@ -119,7 +111,12 @@ export function useActiveSyncDeviceStats(params: DeviceStatsParams | undefined) 
     queryFn: async () => {
       try {
         return parseDeviceStatistics(
-          await getMobileDeviceDetail(ZX_MOBILE, accountEmail, deviceId, params?.accountServer ?? ''),
+          await getMobileDeviceDetail(
+            ZX_MOBILE,
+            accountEmail,
+            deviceId,
+            params?.accountServer ?? '',
+          ),
         );
       } catch (err) {
         error(err);
@@ -159,9 +156,13 @@ export function useAbqDevices() {
 function useInvalidateActiveSyncDevices() {
   const queryClient = useQueryClient();
   return () => {
-    queryClient.invalidateQueries({ queryKey: [...domainQueryKeys.all, 'active-sync-devices'] });
-    queryClient.invalidateQueries({ queryKey: [...domainQueryKeys.all, 'active-sync-device-stats'] });
-    queryClient.invalidateQueries({ queryKey: domainQueryKeys.activeSyncAbqDevices() });
+    void queryClient.invalidateQueries({
+      queryKey: [...domainQueryKeys.all, 'active-sync-devices'],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: [...domainQueryKeys.all, 'active-sync-device-stats'],
+    });
+    void queryClient.invalidateQueries({ queryKey: domainQueryKeys.activeSyncAbqDevices() });
   };
 }
 

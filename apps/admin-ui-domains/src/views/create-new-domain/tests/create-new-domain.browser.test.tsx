@@ -251,7 +251,6 @@ describe('CreateDomain (characterization)', () => {
 
   it('invalidates cached GAL queries when a GAL sync account is created', async () => {
     createBrowserSoapAPIInterceptor('CreateDomain', mockCreateDomainResponse);
-    createBrowserSoapAPIInterceptor('CreateGalSyncAccount', {});
     createBrowserSoapAPIInterceptor('GetAllServers', MAIL_SERVERS);
     createBrowserSoapAPIInterceptor('SearchDirectory', COS_LIST);
 
@@ -261,6 +260,17 @@ describe('CreateDomain (characterization)', () => {
     registerQueryClient(queryClient);
     const galSeedKey = [...domainQueryKeys.gal(), 'seed'];
     queryClient.setQueryData(galSeedKey, { seeded: true });
+
+    // CreateDomain already invalidates the whole domain key space (GAL included). Re-seed when
+    // the GAL sync request arrives so only the GAL sync success can invalidate the seed again.
+    const galSyncInterceptor = await createBrowserAPIInterceptor(
+      'post',
+      '/service/admin/soap/CreateGalSyncAccountRequest',
+      () => {
+        queryClient.setQueryData(galSeedKey, { seeded: true });
+        return HttpResponse.json({ Body: { CreateGalSyncAccountResponse: {} } });
+      },
+    );
 
     await setupBrowserTest(
       <Routes>
@@ -277,11 +287,52 @@ describe('CreateDomain (characterization)', () => {
     await goToNextStep();
     await clickCreate();
 
+    await expect.poll(() => galSyncInterceptor.getCalledTimes()).toBe(1);
     await expect
       .poll(() => queryClient.getQueryState(galSeedKey)?.isInvalidated === true, {
         timeout: 10_000,
       })
       .toBe(true);
+    await expect.element(page.getByText('example.com has been created successfully')).toBeVisible();
+  }, 20_000);
+
+  // Submitting before the mail servers arrive created the domain without its GAL sync account.
+  it('keeps Create disabled until the mail servers load, then creates the GAL sync account', async () => {
+    let releaseServers: () => void = () => undefined;
+    const serversReleased = new Promise<void>((resolve) => {
+      releaseServers = resolve;
+    });
+    worker.use(
+      http.post('/service/admin/soap/GetAllServersRequest', async () => {
+        await serversReleased;
+        return HttpResponse.json({ Body: { GetAllServersResponse: MAIL_SERVERS } });
+      }),
+    );
+    createBrowserSoapAPIInterceptor('SearchDirectory', { cos: [] });
+    createBrowserSoapAPIInterceptor('CreateDomain', mockCreateDomainResponse);
+    const galSyncInterceptor = createBrowserSoapAPIInterceptor('CreateGalSyncAccount', {});
+    await setupBrowserTest(
+      <Routes>
+        <Route path="/create-new-domain" element={<CreateDomain />} />
+      </Routes>,
+      { initialRouterEntry: '/create-new-domain' },
+    );
+    await expect.element(page.getByText('New Domain', { exact: true })).toBeVisible();
+
+    await fillDomainName('example.com');
+    await advanceToFinalStep();
+    const createButton = page.getByRole('button', { name: 'Create' }).first();
+    await expect.element(createButton).toBeDisabled();
+
+    releaseServers();
+    await expect.element(createButton).toBeEnabled();
+    await clickCreate();
+
+    const galSyncParams = (await galSyncInterceptor) as { server: string };
+    expect(galSyncParams.server).toBe('mail1.example.com');
+    await expect
+      .element(page.getByText('example.com has been created successfully'))
+      .toBeVisible();
   }, 20_000);
 
   it('uses the custom GAL folder name and datasource name in the GAL sync request', async () => {

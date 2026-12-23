@@ -4,7 +4,14 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { Container, LegacyInput, ModalOverlay, Paging, Row, useSnackbar } from '@zextras/ui-components';
+import {
+  Container,
+  LegacyInput,
+  ModalOverlay,
+  Paging,
+  Row,
+  useSnackbar,
+} from '@zextras/ui-components';
 import { ChangeEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -15,7 +22,7 @@ import { OperationsTable } from './operations-table';
 import { OperationsWizardDetailPanel } from './operations-wizard-detail-panel';
 
 const FunnelSearchIcon = () => (
-  <ds-icon icon="FunnelOutline" size="large" color="primary"></ds-icon>
+  <ds-icon icon="FunnelOutline" size="large" color="primary-text"></ds-icon>
 );
 
 export const DoneDetailPanel = () => {
@@ -32,15 +39,15 @@ export const DoneDetailPanel = () => {
   const limit = 10;
 
   useEffect(() => {
-    if (isError) {
-      createSnackbar({
-        key: '1',
-        severity: 'error',
-        label: t('label.operation.get_done_operation_error', '{{name}}', {
-          name: '',
-        }),
-      });
+    if (!isError) {
+      return undefined;
     }
+    return createSnackbar({
+      severity: 'error',
+      label: t('label.operation.get_done_operation_error', '{{name}}', {
+        name: '',
+      }),
+    });
   }, [createSnackbar, isError, t]);
 
   const searchText = searchOperation?.toLocaleLowerCase();
@@ -64,7 +71,17 @@ export const DoneDetailPanel = () => {
   return (
     <>
       {wizardDetailToggle && (
-        <ModalOverlay open={wizardDetailToggle}>
+        <ModalOverlay
+          open={wizardDetailToggle}
+          label={t(
+            'operations.operationname_on_servername',
+            '{{operationName}} on {{serverName}}',
+            {
+              operationName: selectedData?.name,
+              serverName: selectedData?.serverName,
+            },
+          )}
+        >
           <OperationsWizardDetailPanel
             setWizardDetailToggle={setWizardDetailToggle}
             setOpen={() => {}}
@@ -77,7 +94,7 @@ export const DoneDetailPanel = () => {
         orientation="column"
         crossAlignment="flex-start"
         mainAlignment="flex-start"
-        background="white"
+        background="gray6"
         style={{ position: 'relative' }}
       >
         <Row mainAlignment="flex-start" padding={{ all: 'large' }}>
@@ -116,6 +133,7 @@ export const DoneDetailPanel = () => {
           </Row>
           <Row width="100%" padding={{ top: 'large' }}>
             <OperationsTable
+              label={t('operations.done_panel_heading', 'Done Operations')}
               operations={doneOperationPaginationData}
               headers={operationsDoneHeader}
               donePanel

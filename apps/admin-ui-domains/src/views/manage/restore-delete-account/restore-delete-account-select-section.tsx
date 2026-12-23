@@ -24,7 +24,7 @@ import { getFormatedShortDate } from '../../utility/utils';
 import { RestoreDeleteAccountContext } from './restore-delete-account-context';
 
 const SearchFilterIcon = (): ReactElement => (
-	<ds-icon icon="FunnelOutline" size="large" color="primary"></ds-icon>
+	<ds-icon icon="FunnelOutline" size="large" color="primary-text"></ds-icon>
 );
 
 const ACCOUNT_LIMIT = 10;
@@ -219,6 +219,7 @@ export const RestoreDeleteInheritedSelectSection: FC<any> = () => {
 						<ListRow>
 							<Row height={isFetching ? 'fit' : 'calc(100vh - 35.625em)'}>
 								<Table
+									label={t('label.restore_account', 'Restore Account')}
 									style={{ overflow: 'auto', height: '100%' }}
 									multiSelect={false}
 									rows={accountRows}

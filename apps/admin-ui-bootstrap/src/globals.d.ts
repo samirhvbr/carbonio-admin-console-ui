@@ -66,3 +66,9 @@ interface ImportMeta {
     on(event: string, cb: (...args: any[]) => void): void;
   };
 }
+
+/** Vite `?raw` import: the file's source text. */
+declare module '*?raw' {
+  const source: string;
+  export default source;
+}

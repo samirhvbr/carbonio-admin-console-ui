@@ -7,17 +7,73 @@
 import '../../../../web-components/ds-icon';
 
 import clsx from 'clsx';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
+import { Tooltip } from '../../Tooltip';
 import styles from '../data-table.module.css';
 import { useTableUi, useTableUiStore } from '../table-ui-store';
 import type { DataTableRowAction } from '../types';
 
+export type DataTableRowActionsMode = 'menu' | 'direct';
+
 type MenuPosition = {
   top: number;
   right: number;
+};
+
+type DataTableDirectRowActionProps = {
+  rowLabel: string;
+  action: DataTableRowAction;
+  onSelect: (action: DataTableRowAction) => void;
+};
+
+function withDisabledTooltip(action: DataTableRowAction, node: ReactElement): ReactElement {
+  if (!action.disabled || !action.disabledTooltip) {
+    return node;
+  }
+  return (
+    <Tooltip label={action.disabledTooltip} placement="left">
+      <span className={styles.rowActionTooltipTarget}>{node}</span>
+    </Tooltip>
+  );
+}
+
+/** Sticky-column affordance that fires the single action immediately (no menu). */
+export const DataTableDirectRowAction = ({
+  rowLabel,
+  action,
+  onSelect,
+}: DataTableDirectRowActionProps) => {
+  const ariaLabel = `${action.label} for ${rowLabel}`;
+  return (
+    <div className={styles.rowActions}>
+      {withDisabledTooltip(
+        action,
+        <button
+          type="button"
+          className={styles.kebabButton}
+          aria-label={ariaLabel}
+          disabled={action.disabled}
+          onClick={(event) => {
+            event.stopPropagation();
+            if (action.disabled) {
+              return;
+            }
+            onSelect(action);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape') {
+              event.stopPropagation();
+            }
+          }}
+        >
+          <ds-icon icon="ArrowForwardOutline" size="small" aria-hidden="true" />
+        </button>,
+      )}
+    </div>
+  );
 };
 
 type DataTableRowActionsProps = {
@@ -27,6 +83,7 @@ type DataTableRowActionsProps = {
   onToggle: () => void;
   onClose: () => void;
   onSelect: (action: DataTableRowAction) => void;
+  mode?: DataTableRowActionsMode;
 };
 
 function getMenuPosition(button: HTMLButtonElement): MenuPosition {
@@ -44,7 +101,85 @@ export const DataTableRowActions = ({
   onToggle,
   onClose,
   onSelect,
+  mode = 'menu',
 }: DataTableRowActionsProps) => {
+  const directAction = mode === 'direct' ? actions[0] : undefined;
+  if (directAction) {
+    return (
+      <DataTableDirectRowAction rowLabel={rowLabel} action={directAction} onSelect={onSelect} />
+    );
+  }
+
+  return (
+    <DataTableRowActionsMenu
+      rowLabel={rowLabel}
+      actions={actions}
+      open={open}
+      onToggle={onToggle}
+      onClose={onClose}
+      onSelect={onSelect}
+    />
+  );
+};
+
+type RowActionMenuItemProps = {
+  action: DataTableRowAction;
+  dangerDivider: boolean;
+  onSelect: (action: DataTableRowAction) => void;
+};
+
+const RowActionMenuItem = ({ action, dangerDivider, onSelect }: RowActionMenuItemProps) => {
+  const item = (
+    <button
+      type="button"
+      role="menuitem"
+      disabled={action.disabled}
+      className={clsx(
+        styles.rowActionItem,
+        action.danger && styles.rowActionItemDanger,
+        dangerDivider && styles.rowActionItemDangerLast,
+      )}
+      onClick={(event) => {
+        event.stopPropagation();
+        if (action.disabled) {
+          return;
+        }
+        onSelect(action);
+      }}
+    >
+      {action.danger && (
+        <ds-icon
+          className={styles.rowActionItemIcon}
+          icon="Trash2Outline"
+          size="small"
+          color="currentColor"
+          aria-hidden="true"
+        />
+      )}
+      <span>{action.label}</span>
+    </button>
+  );
+
+  return withDisabledTooltip(action, item);
+};
+
+type DataTableRowActionsMenuProps = {
+  rowLabel: string;
+  actions: Array<DataTableRowAction>;
+  open: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  onSelect: (action: DataTableRowAction) => void;
+};
+
+const DataTableRowActionsMenu = ({
+  rowLabel,
+  actions,
+  open,
+  onToggle,
+  onClose,
+  onSelect,
+}: DataTableRowActionsMenuProps) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -161,33 +296,16 @@ export const DataTableRowActions = ({
             style={{ top: resolvedPosition.top, right: resolvedPosition.right }}
           >
             {actions.map((action, index) => (
-              <button
+              <RowActionMenuItem
                 key={action.id}
-                type="button"
-                role="menuitem"
-                className={clsx(
-                  styles.rowActionItem,
-                  action.danger && styles.rowActionItemDanger,
-                  action.danger &&
-                    index === lastDangerIndex &&
-                    index === actions.length - 1 &&
-                    styles.rowActionItemDangerLast,
-                )}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onSelect(action);
-                }}
-              >
-                {action.danger && (
-                  <ds-icon
-                    className={styles.rowActionItemIcon}
-                    icon="Trash2Outline"
-                    size="small"
-                    aria-hidden="true"
-                  />
-                )}
-                <span>{action.label}</span>
-              </button>
+                action={action}
+                dangerDivider={
+                  action.danger === true &&
+                  index === lastDangerIndex &&
+                  index === actions.length - 1
+                }
+                onSelect={onSelect}
+              />
             ))}
           </div>,
           document.body,

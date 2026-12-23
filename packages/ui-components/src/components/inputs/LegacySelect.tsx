@@ -6,11 +6,11 @@
 
 import '../../web-components/ds-icon';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import { resolveThemeColor } from '../../theme/theme-utils';
 import { INPUT_BACKGROUND_COLOR, INPUT_DIVIDER_COLOR } from '../constants';
-import { Dropdown, DropdownItem, DropdownProps } from '../display/Dropdown';
+import { Dropdown, DropdownItem, DropdownProps } from '../display/dropdown';
 import { Container } from '../layout/Container';
 import { Padding } from '../layout/Padding';
 import { Row } from '../layout/Row';
@@ -80,14 +80,8 @@ type SelectComponentProps<T> = {
   display?: 'block' | 'inline-block';
   /** Css width property of dropdown */
   dropdownWidth?: string;
-  /** Css max-width property of dropdown */
-  dropdownMaxWidth?: string;
-  /** Css max-height property of dropdown */
-  dropdownMaxHeight?: string;
   LabelFactory?: React.ComponentType<LabelFactoryProps<T>>;
   i18nAllLabel?: string;
-  /** Flag to disable the Portal implementation of dropdown */
-  disablePortal?: boolean;
   /** Whether to show checkboxes */
   showCheckbox?: boolean;
 } & (
@@ -116,14 +110,13 @@ const DefaultLabelFactory = <T,>({
   background,
   disabled,
 }: LabelFactoryProps<T>): React.JSX.Element => {
-  const selectedLabels = useMemo(
-    () => selected.reduce<string[]>((arr, obj) => [...arr, obj.label], []).join(', '),
-    [selected],
-  );
+  const selectedLabels = selected
+    .reduce<string[]>((arr, obj) => [...arr, obj.label], [])
+    .join(', ');
 
   const hasSelection = selected.length > 0;
-  const labelColor = (disabled && 'gray2') || ((open || focus) && 'primary') || 'secondary';
-  const iconColor = (disabled && 'gray2') || ((open || focus) && 'primary') || 'secondary';
+  const labelColor = (disabled && 'gray2') || ((open || focus) && 'primary-text') || 'secondary';
+  const iconColor = (disabled && 'gray2') || ((open || focus) && 'primary-text') || 'secondary';
 
   const containerStyle: React.CSSProperties = {
     '--select-bg': resolveThemeColor(background, 'regular'),
@@ -148,7 +141,9 @@ const DefaultLabelFactory = <T,>({
           horizontal: 'large',
           vertical: 'small',
         }}
-        className={`${styles.container}${focus ? ` ${styles.containerFocused}` : ''}`}
+        className={[styles.container, focus ? styles.containerFocused : '']
+          .filter(Boolean)
+          .join(' ')}
         style={containerStyle}
       >
         <Row takeAvailableSpace mainAlignment="unset">
@@ -178,6 +173,27 @@ const DefaultLabelFactory = <T,>({
   );
 };
 
+/**
+ * The selection to render: the controlled `selection` prop when it matches the selection mode,
+ * otherwise the internal (uncontrolled) state.
+ */
+function resolveSelected<T>(
+  multiple: boolean,
+  selection: SelectItem<T> | Array<SelectItem<T>> | undefined,
+  internalSelected: Array<SelectItem<T>>,
+): Array<SelectItem<T>> {
+  if (selection === undefined || selection === null) {
+    return internalSelected;
+  }
+  if (multiple && Array.isArray(selection)) {
+    return selection;
+  }
+  if (!multiple && !Array.isArray(selection)) {
+    return [selection];
+  }
+  return internalSelected;
+}
+
 const SelectComponent = function SelectFn<T = string>({
   background = INPUT_BACKGROUND_COLOR,
   isRequired = false,
@@ -190,141 +206,122 @@ const SelectComponent = function SelectFn<T = string>({
   i18nAllLabel = 'All',
   display = 'block',
   dropdownWidth = '100%',
-  dropdownMaxWidth,
-  dropdownMaxHeight,
   LabelFactory = DefaultLabelFactory,
   selection,
-  disablePortal = false,
   showCheckbox = true,
   ...rest
 }: LegacySelectProps<T>): React.JSX.Element {
   const initialState = defaultSelection ?? selection ?? [];
-  const [selected, setSelected] = useState<SelectItem<T>[]>(
+  const [internalSelected, setInternalSelected] = useState<SelectItem<T>[]>(
     Array.isArray(initialState) ? initialState : [initialState],
   );
   const [open, setOpen] = useState(false);
   const [focus, setFocus] = useState(false);
 
   const isControlled = selection !== undefined && selection !== null;
+  const selected = resolveSelected(multiple, selection, internalSelected);
 
-  const updateMultipleSelection = useCallback(
-    (item: SelectItem<T>, isSelected: boolean) => {
-      const newSelected = isSelected
-        ? selected.filter((obj) => obj.value !== item.value)
-        : [...selected, item];
-      if (!isControlled) {
-        setSelected(newSelected);
-      }
-      (onChange as MultipleSelectionOnChange<T>)(newSelected);
-    },
-    [isControlled, onChange, selected],
-  );
+  const selectItem = (item: SelectItem<T>) => {
+    const newSelected = [...selected, item];
+    if (!isControlled) {
+      setInternalSelected(newSelected);
+    }
+    (onChange as MultipleSelectionOnChange<T>)(newSelected);
+  };
 
-  const updateSingleSelection = useCallback(
-    (item: SelectItem<T>) => {
-      if (!isControlled) {
-        setSelected(item.value !== null && item.value !== undefined ? [item] : []);
-      }
-      (onChange as SingleSelectionOnChange<T>)(item.value);
-    },
-    [isControlled, onChange],
-  );
+  const deselectItem = (item: SelectItem<T>) => {
+    const newSelected = selected.filter((obj) => obj.value !== item.value);
+    if (!isControlled) {
+      setInternalSelected(newSelected);
+    }
+    (onChange as MultipleSelectionOnChange<T>)(newSelected);
+  };
 
-  const clickItemHandler = useCallback(
-    (item: SelectItem<T>, isSelected: boolean) => (): void => {
-      if (multiple) {
-        updateMultipleSelection(item, isSelected);
-      } else if (selected.length === 0 || item.value !== selected[0].value) {
-        updateSingleSelection(item);
-      }
-    },
-    [multiple, selected, updateMultipleSelection, updateSingleSelection],
-  );
+  const updateSingleSelection = (item: SelectItem<T>) => {
+    if (!isControlled) {
+      setInternalSelected(item.value !== null && item.value !== undefined ? [item] : []);
+    }
+    (onChange as SingleSelectionOnChange<T>)(item.value);
+  };
 
-  const mappedItems = useMemo(
-    () =>
-      items.map((item, index): DropdownItem => {
-        const isSelected = selected.some((s) => s.value === item.value);
-        return {
-          id: `${index}-${item.label}`,
-          label: item.label,
-          ...(showCheckbox ? { icon: isSelected ? 'CheckmarkSquare' : 'Square' } : {}),
-          onClick: clickItemHandler(item, isSelected),
-          selected: isSelected,
-          disabled: item.disabled,
-          customComponent: item.customComponent,
-        };
-      }),
-    [items, selected, showCheckbox, clickItemHandler],
-  );
-
-  const onOpen = useCallback(() => setOpen(true), []);
-  const onClose = useCallback(() => setOpen(false), []);
-  const onFocus = useCallback(() => setFocus(true), []);
-  const onBlur = useCallback(() => setFocus(false), []);
-
-  const toggleSelectAll = useCallback(
-    (isSelected: boolean) => (): void => {
+  const clickItemHandler = (item: SelectItem<T>, isSelected: boolean) => (): void => {
+    if (multiple) {
       if (isSelected) {
-        if (!isControlled) {
-          setSelected([]);
-        }
-        (onChange as MultipleSelectionOnChange<T>)([]);
+        deselectItem(item);
       } else {
-        const newSelected = items.filter((obj) => !obj.disabled);
-        if (!isControlled) {
-          setSelected(newSelected);
-        }
-        (onChange as MultipleSelectionOnChange<T>)(newSelected);
+        selectItem(item);
       }
-    },
-    [isControlled, items, onChange],
-  );
+    } else if (selected.length === 0 || item.value !== selected[0].value) {
+      updateSingleSelection(item);
+    }
+  };
 
-  const multipleMappedItems = useMemo((): DropdownItem[] => {
-    if (!multiple) return [];
+  const mappedItems = items.map((item, index): DropdownItem => {
+    const isSelected = selected.some((s) => s.value === item.value);
+    return {
+      id: `${index}-${item.label}`,
+      label: item.label,
+      ...(showCheckbox ? { icon: isSelected ? 'CheckmarkSquare' : 'Square' } : {}),
+      onClick: clickItemHandler(item, isSelected),
+      selected: isSelected,
+      disabled: item.disabled,
+    };
+  });
+
+  const onFocus = () => setFocus(true);
+  const onBlur = () => setFocus(false);
+
+  const deselectAll = (): void => {
+    if (!isControlled) {
+      setInternalSelected([]);
+    }
+    (onChange as MultipleSelectionOnChange<T>)([]);
+  };
+
+  const selectAll = (): void => {
+    const newSelected = items.filter((obj) => !obj.disabled);
+    if (!isControlled) {
+      setInternalSelected(newSelected);
+    }
+    (onChange as MultipleSelectionOnChange<T>)(newSelected);
+  };
+
+  let multipleMappedItems: DropdownItem[] = [];
+  if (multiple) {
     const selectableItems = items.filter((obj) => !obj.disabled);
     const alreadySelected = selected.filter((obj) => !obj.disabled);
     const isSelected = alreadySelected.length === selectableItems.length;
-    return [
+    multipleMappedItems = [
       {
         id: 'all',
         label: i18nAllLabel,
         ...(showCheckbox ? { icon: isSelected ? 'CheckmarkSquare' : 'Square' } : {}),
-        onClick: toggleSelectAll(isSelected),
+        onClick: isSelected ? deselectAll : selectAll,
         selected: isSelected,
       },
       ...mappedItems,
     ];
-  }, [multiple, items, selected, i18nAllLabel, showCheckbox, toggleSelectAll, mappedItems]);
-
-  useEffect(() => {
-    if (isControlled) {
-      if (multiple && Array.isArray(selection)) {
-        setSelected(selection);
-      } else if (!multiple && !Array.isArray(selection)) {
-        setSelected([selection]);
-      }
-    }
-  }, [isControlled, multiple, onChange, selection]);
+  }
 
   return (
     <Dropdown
       display={display}
       width={dropdownWidth}
-      maxWidth={dropdownMaxWidth}
-      maxHeight={dropdownMaxHeight}
       items={multiple ? multipleMappedItems : mappedItems}
-      handleTriggerEvents
       multiple={multiple}
       disabled={disabled}
-      onOpen={onOpen}
-      onClose={onClose}
+      onOpenChange={setOpen}
       placement="bottom-end"
-      disablePortal={disablePortal}
       {...rest}
     >
-      <div onFocus={onFocus} onBlur={onBlur} tabIndex={0} className={styles.tabContainer}>
+      <button
+        type="button"
+        onFocus={onFocus}
+        onBlur={onBlur}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className={styles.tabContainer}
+      >
         <LabelFactory
           label={label}
           isRequired={isRequired}
@@ -335,7 +332,7 @@ const SelectComponent = function SelectFn<T = string>({
           disabled={disabled}
           selected={selected}
         />
-      </div>
+      </button>
     </Dropdown>
   );
 };

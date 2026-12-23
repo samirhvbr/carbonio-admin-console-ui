@@ -119,23 +119,15 @@ export const AdminRightsSection = ({
 
   const successSnackbar = (label: string): void => {
     createSnackbar({
-      key: 'success',
       severity: 'success',
       label,
-      autoHideTimeout: 3000,
-      hideButton: true,
-      replace: true,
     });
   };
 
   const errorSnackbar = (): void => {
     createSnackbar({
-      key: 'error',
       severity: 'error',
       label: t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-      autoHideTimeout: 3000,
-      hideButton: true,
-      replace: true,
     });
   };
 
@@ -168,7 +160,7 @@ export const AdminRightsSection = ({
 
   const onAdd = (): void => {
     if (!selectedOption) return;
-    addMutation.mutateAsync(
+    void addMutation.mutateAsync(
       {
         listId: selectedOption.value,
         member: accountName,
@@ -280,6 +272,10 @@ export const AdminRightsSection = ({
           </div>
           <div className={styles.tableRow}>
             <Table
+              label={t(
+                'label.This account has Administration rights for',
+                'This account has Administration rights for',
+              )}
               rows={buildAdminGroupRows(adminGroups)}
               headers={headers}
               showCheckbox={false}

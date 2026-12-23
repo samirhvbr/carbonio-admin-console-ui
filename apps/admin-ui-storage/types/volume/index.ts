@@ -374,6 +374,7 @@ export type MailstoresCreateProps = {
  * Props for IndexerVolumeTable
  */
 export type IndexerVolumeTableProps = {
+  readonly label: string;
   readonly volumes: Array<Volume>;
   readonly selectedRows: Array<string>;
   readonly onSelectionChange: (selected: Array<string>) => void;
@@ -397,7 +398,7 @@ export type DeleteVolumeModelProps = {
  */
 export type ModifyVolumeProps = {
   volumeId: number | string;
-  setmodifyVolumeToggle: (v: boolean) => void;
+  setModifyVolumeToggle: (v: boolean) => void;
   getAllVolumesRequest: () => void;
   selectedServerId: string;
   volumeList: {

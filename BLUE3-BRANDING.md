@@ -7,12 +7,15 @@ SPDX-License-Identifier: AGPL-3.0-only
 # Blue3 branding in this fork
 
 This fork uses Blue3 as its default identity for the administration header logo, browser title, favicon and primary palette.
-It is based on [Zextras/carbonio-admin-console-ui](https://github.com/zextras/carbonio-admin-console-ui) at `af9bbd871481b9d095e46b3678633e8b5a765dc4`.
+It is based on [Zextras/carbonio-admin-console-ui](https://github.com/zextras/carbonio-admin-console-ui) at `012aa0d2b1468e528747036ad6e1f211cfebdb78`.
 Carbonio protocol names, package identifiers, copyright notices and upstream attribution are retained.
 
 The bundled PNGs are the existing Blue3 wordmark and symbol, copied without modification
 from the Blue3 visual identity assets. The light primary color is `#0071bc`; the supported
 dark-mode primary color is `#29abe2`. The default logo link is <https://blue3.com.br>.
+
+In dark mode the header shows the white wordmark, and `#29abe2` colors links and outlined
+buttons. Filled buttons keep `#0071bc` in both modes, because their text stays white.
 
 Explicit domain branding returned by the login configuration service takes precedence.
 With no domain configuration (including Community Edition), the bundled Blue3 assets are used.

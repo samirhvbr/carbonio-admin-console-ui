@@ -144,24 +144,16 @@ export const OtpList = ({ onGenerate }: OtpListProps) => {
           if (res.ok) {
             setSelectedRows([]);
             createSnackbar({
-              key: 'success',
               severity: 'success',
               label: t('label.otp_deleted_successfully', 'OTP has been deleted successfully'),
-              autoHideTimeout: 3000,
-              hideButton: true,
-              replace: true,
             });
           } else {
             createSnackbar({
-              key: 'error',
               severity: 'error',
               label: t(
                 'label.something_wrong_wrror_msg',
                 'Something went wrong. Please try again.',
               ),
-              autoHideTimeout: 3000,
-              hideButton: true,
-              replace: true,
             });
           }
         },
@@ -177,46 +169,24 @@ export const OtpList = ({ onGenerate }: OtpListProps) => {
       { id: selectedOtpIdForRestore },
       {
         onSuccess: (res) => {
-          const isRestoreSuccess =
-            res.ok === true || res.ok === 'true' || res.ok === 'ok';
+          const isRestoreSuccess = res.ok === true || res.ok === 'true' || res.ok === 'ok';
           if (isRestoreSuccess) {
             createSnackbar({
-              key: 'success',
               severity: 'success',
-              label: t(
-                'label.otp_restored_successfully',
-                'OTP has been restored successfully',
-              ),
-              autoHideTimeout: 3000,
-              hideButton: true,
-              replace: true,
+              label: t('label.otp_restored_successfully', 'OTP has been restored successfully'),
             });
             closeRestoreOtpModal();
             return;
           }
           createSnackbar({
-            key: 'error',
             severity: 'error',
-            label: t(
-              'label.something_wrong_wrror_msg',
-              'Something went wrong. Please try again.',
-            ),
-            autoHideTimeout: 3000,
-            hideButton: true,
-            replace: true,
+            label: t('label.something_wrong_wrror_msg', 'Something went wrong. Please try again.'),
           });
         },
         onError: (): void => {
           createSnackbar({
-            key: 'error',
             severity: 'error',
-            label: t(
-              'label.something_wrong_wrror_msg',
-              'Something went wrong. Please try again.',
-            ),
-            autoHideTimeout: 3000,
-            hideButton: true,
-            replace: true,
+            label: t('label.something_wrong_wrror_msg', 'Something went wrong. Please try again.'),
           });
         },
       },
@@ -326,7 +296,7 @@ export const OtpList = ({ onGenerate }: OtpListProps) => {
                   <ds-text
                     as="p"
                     weight="light"
-                    color="#828282"
+                    color="secondary"
                     size="large"
                     overflow="break-word"
                   >
@@ -343,7 +313,7 @@ export const OtpList = ({ onGenerate }: OtpListProps) => {
                   <ds-text
                     as="p"
                     weight="light"
-                    color="#828282"
+                    color="secondary"
                     size="large"
                     overflow="break-word"
                   >

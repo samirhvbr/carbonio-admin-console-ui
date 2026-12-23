@@ -24,32 +24,26 @@ export function useIssueCert({ domainId, domainName }: UseIssueCertArgs) {
   return useMutation({
     mutationFn: (chainType: string) => issueCert(domainId, chainType),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: domainQueryKeys.domainCert(domainId) });
+      void queryClient.invalidateQueries({ queryKey: domainQueryKeys.domainCert(domainId) });
       if (domainName) {
-        queryClient.invalidateQueries({ queryKey: domainQueryKeys.domainSslMaterial(domainName) });
+        void queryClient.invalidateQueries({
+          queryKey: domainQueryKeys.domainSslMaterial(domainName),
+        });
       }
       createSnackbar({
-        key: 'success',
         severity: 'success',
         label: t(
           'label.certificate_request_success',
           'Processing. Results will be notified to global and domain recipients',
         ),
-        autoHideTimeout: 7000,
-        hideButton: true,
-        replace: true,
       });
     },
     onError: (error: Error) => {
       createSnackbar({
-        key: 'error',
         severity: 'error',
         label: error?.message
           ? error.message
           : t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
     },
   });

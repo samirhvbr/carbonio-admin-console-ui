@@ -26,7 +26,7 @@ import { filterSignatures, type Signature } from './utils';
 
 /** Funnel icon shown in the signature search box. */
 const SearchFunnelIcon = (): React.ReactElement => (
-	<ds-icon icon="FunnelOutline" size="large" color="primary"></ds-icon>
+  <ds-icon icon="FunnelOutline" size="large" color="primary-text"></ds-icon>
 );
 
 type SignatureDetailProps = {
@@ -65,12 +65,8 @@ export const SignatureDetail = ({
 
   const showErrorSnackbar = (): void => {
     createSnackbar({
-      key: 'error',
       severity: 'error',
       label: t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-      autoHideTimeout: 3000,
-      hideButton: true,
-      replace: true,
     });
   };
 
@@ -90,7 +86,10 @@ export const SignatureDetail = ({
         { onSuccess: closeDialog, onError: showErrorSnackbar },
       );
     } else {
-      createMutation.mutate({ name, content }, { onSuccess: closeDialog, onError: showErrorSnackbar });
+      createMutation.mutate(
+        { name, content },
+        { onSuccess: closeDialog, onError: showErrorSnackbar },
+      );
     }
   };
 

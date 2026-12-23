@@ -51,6 +51,22 @@ import { SendToTab } from './send-to-tab/send-to-tab';
 import { TabDirtyGuardModal } from './tab-dirty-guard-modal';
 import type { EditDistributionListFormValues } from './types';
 
+type BaselineForm = {
+  state: { isTouched: boolean; values: EditDistributionListFormValues };
+  reset: (values: EditDistributionListFormValues, opts: { keepDefaultValues: boolean }) => void;
+};
+
+/**
+ * Re-baselines the form store on (re)fetched query data, but never underneath unsaved user edits.
+ * Called from an effect: the form store is external state kept in sync with server data.
+ */
+function syncFormBaseline(form: BaselineForm, formValues: EditDistributionListFormValues): void {
+  if (form.state.isTouched || isDeferredSaveDirty(form.state.values, formValues)) {
+    return;
+  }
+  form.reset(formValues, { keepDefaultValues: false });
+}
+
 function formatDlCreateDate(timestamp: string | undefined): string {
   if (!timestamp || timestamp === '') {
     return '';
@@ -95,7 +111,8 @@ export const EditDistributionList: FC<any> = ({
           width: 'auto',
           overflow: 'hidden',
           transition: 'left 0.2s ease-in-out',
-          boxShadow: '-0.375rem 0.25rem 0.313rem 0 rgba(0, 0, 0, 0.1)',
+          boxShadow:
+            '-0.375rem 0.25rem 0.313rem 0 color-mix(in srgb, var(--color-black) 10%, transparent)',
           right: 0,
         }}
       >
@@ -103,7 +120,7 @@ export const EditDistributionList: FC<any> = ({
           mainAlignment="flex-start"
           crossAlignment="center"
           orientation="horizontal"
-          background="white"
+          background="gray6"
           width="fill"
           height="56px"
         >
@@ -194,6 +211,8 @@ function EditDistributionListContent({
         });
       case 'action':
         return actionMutation.mutateAsync({ dl: operation.dl, action: operation.action });
+      default:
+        throw new Error('Unknown save operation');
     }
   }
 
@@ -218,46 +237,29 @@ function EditDistributionListContent({
         const fault = responses.find((item: any) => item?.Fault);
         if (fault) {
           createSnackbar({
-            key: 'error',
             severity: 'error',
             label: fault?.Fault?.Reason?.Text,
-            autoHideTimeout: 3000,
-            hideButton: true,
-            replace: true,
           });
         } else {
           createSnackbar({
-            key: 'success',
             severity: 'success',
             label: t('label.changes_have_been_saved', 'The changes have been saved'),
-            autoHideTimeout: 3000,
-            hideButton: true,
-            replace: true,
           });
           form.reset(finalValue, { keepDefaultValues: true });
         }
       } catch (error: any) {
         createSnackbar({
-          key: 'error',
           severity: 'error',
           label: error?.message
             ? error?.message
             : t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-          autoHideTimeout: 3000,
-          hideButton: true,
-          replace: true,
         });
       }
     },
   });
 
-  /* Keep the form baseline in sync with (re)fetched query data, but never
-     re-baseline underneath unsaved user edits */
   useEffect(() => {
-    if (form.state.isTouched || isDeferredSaveDirty(form.state.values, formValues)) {
-      return;
-    }
-    form.reset(formValues, { keepDefaultValues: false });
+    syncFormBaseline(form, formValues);
   }, [formValues, form]);
 
   const deferredSaveDirty = useSelector(form.store, (state) => {
@@ -299,12 +301,8 @@ function EditDistributionListContent({
 
   const onSuccess = (message: string) => {
     createSnackbar({
-      key: 'success',
       severity: 'success',
       label: message,
-      autoHideTimeout: 3000,
-      hideButton: true,
-      replace: true,
     });
     setIsRequestInProgress(false);
     closeHandler();
@@ -323,14 +321,10 @@ function EditDistributionListContent({
       onError: (error: any) => {
         setIsRequestInProgress(false);
         createSnackbar({
-          key: 'error',
           severity: 'error',
           label: error?.message
             ? error?.message
             : t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-          autoHideTimeout: 3000,
-          hideButton: true,
-          replace: true,
         });
       },
     });
@@ -377,7 +371,8 @@ function EditDistributionListContent({
           width: 'auto',
           overflow: 'hidden',
           transition: 'left 0.2s ease-in-out',
-          boxShadow: '-0.375rem 0.25rem 0.313rem 0 rgba(0, 0, 0, 0.1)',
+          boxShadow:
+            '-0.375rem 0.25rem 0.313rem 0 color-mix(in srgb, var(--color-black) 10%, transparent)',
           right: 0,
         }}
       >
@@ -385,7 +380,7 @@ function EditDistributionListContent({
           mainAlignment="flex-start"
           crossAlignment="center"
           orientation="horizontal"
-          background="white"
+          background="gray6"
           width="fill"
           height="56px"
         >
@@ -452,7 +447,7 @@ function EditDistributionListContent({
           padding={{ all: 'small' }}
           mainAlignment="flex-start"
           crossAlignment="flex-start"
-          background="white"
+          background="gray6"
         >
           <TabBar
             items={items}

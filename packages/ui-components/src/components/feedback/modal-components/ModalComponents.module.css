@@ -22,7 +22,7 @@
 }
 
 .modalContainer.open {
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: color-mix(in srgb, var(--color-black) 50%, transparent);
   opacity: 1;
   pointer-events: auto;
 }
@@ -40,7 +40,7 @@
 .modalContent {
   position: relative;
   border-radius: 1rem;
-  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 2px 16px color-mix(in srgb, var(--color-black) 15%, transparent);
   outline: none;
   pointer-events: auto;
   box-sizing: border-box;
@@ -48,3 +48,15 @@
   flex-direction: column;
 }
 
+.focusSentinel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  background: transparent;
+}

@@ -24,19 +24,15 @@ export function useModifyAccount() {
   return useMutation({
     mutationFn: (vars: ModifyAccountVars) => modifyAccountRequest(vars.id, vars.modifiedData),
     onSuccess: (_data, vars) => {
-      queryClient.invalidateQueries({ queryKey: domainQueryKeys.galAccount(vars.id) });
-      queryClient.invalidateQueries({ queryKey: domainQueryKeys.gal() });
+      void queryClient.invalidateQueries({ queryKey: domainQueryKeys.galAccount(vars.id) });
+      void queryClient.invalidateQueries({ queryKey: domainQueryKeys.gal() });
     },
     onError: (error: Error) => {
       createSnackbar({
-        key: 'error',
         severity: 'error',
         label: error?.message
           ? error.message
           : t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
     },
   });

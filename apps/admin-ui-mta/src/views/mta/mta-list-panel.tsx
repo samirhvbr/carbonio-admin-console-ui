@@ -9,12 +9,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { matchPath } from 'react-router';
 
+import type { MtaServer } from '../../../types';
 import {
   INBOUND_FLOW_SECURITY,
   IS_SERVER_SPECIFICS_EXPANDED,
   MTA_SERVER_GENERAL,
 } from '../../constants';
-import type { MtaServer } from '../../types/mta';
 import { ListPanelItem } from '../list/list-panel-item';
 import { SECTION_ROUTES } from './mta-section-routes';
 
@@ -107,7 +107,7 @@ export const MTAListPanel = () => {
       crossAlignment="flex-start"
       mainAlignment="flex-start"
       background="gray5"
-      style={{ overflow: 'auto', borderTop: '1px solid #FFFFFF' }}
+      style={{ overflow: 'auto', borderTop: '1px solid var(--color-gray6-regular)' }}
     >
       <ListPanelItem
         title={t('mta.mail_transfer_agent_mta', 'Mail Transfer Agent (MTA)')}
@@ -116,6 +116,7 @@ export const MTAListPanel = () => {
       />
       {isMtaSettingsExpanded && (
         <ListItems
+          label={t('mta.mail_transfer_agent_mta', 'Mail Transfer Agent (MTA)')}
           items={mailTransferAgentOptions}
           selectedOperationItem={selectedOperationItem}
           setSelectedOperationItem={handleSelectOperation}
@@ -152,6 +153,7 @@ export const MTAListPanel = () => {
 
         {isServerSpecificsExpanded && (
           <ListItems
+            label={t('label.single_server', 'Single Server')}
             items={serverOptions}
             selectedOperationItem={selectedOperationItem}
             setSelectedOperationItem={handleSelectOperation}

@@ -64,7 +64,8 @@ export function useCreateDomainForm() {
   const initDelegationMutation = useInitDomainForDelegation();
   const [currentStep, setCurrentStep] = useState<number>(0);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const { data: allMailStoreList = [] } = useMailstoreServers();
+  const { data: allMailStoreList = [], isPending: isMailServerListPending } =
+    useMailstoreServers();
   const {
     data: cosData,
     isPending: isCosListPending,
@@ -125,27 +126,19 @@ export function useCreateDomainForm() {
             routeToDomain(response);
           } else {
             createSnackbar({
-              key: 'error',
               severity: 'error',
               label:
                 response?.Body?.Fault?.Reason?.Text ??
                 t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-              autoHideTimeout: 3000,
-              hideButton: true,
-              replace: true,
             });
           }
         }
       } catch (error) {
         createSnackbar({
-          key: 'error',
           severity: 'error',
           label:
             (error as Error | undefined)?.message ||
             t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-          autoHideTimeout: 3000,
-          hideButton: true,
-          replace: true,
         });
       } finally {
         setIsSubmitting(false);
@@ -155,15 +148,11 @@ export function useCreateDomainForm() {
 
   function showSuccessSnackBar(domainName: string): void {
     createSnackbar({
-      key: 'success',
       severity: 'success',
       label: t('label.create_domain_success_msg', {
         domainName,
         defaultValue: '{{domainName}} has been created successfully',
       }),
-      autoHideTimeout: 3000,
-      hideButton: true,
-      replace: true,
     });
   }
 
@@ -183,7 +172,7 @@ export function useCreateDomainForm() {
   }
 
   function handleCancel(): void {
-    navigate(`/${MANAGE}/${DOMAINS_ROUTE_ID}`);
+    void navigate(`/${MANAGE}/${DOMAINS_ROUTE_ID}`);
   }
 
   function handleBack(): void {
@@ -204,6 +193,7 @@ export function useCreateDomainForm() {
     mailServerItems,
     cosItems,
     isCosListPending,
+    isMailServerListPending,
     isSubmitting,
     handleCancel,
     handleBack,

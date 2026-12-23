@@ -7,9 +7,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TOTAL_COMPUTED_QUOTA_LIMIT } from '../../../constants';
 import { saveAliases } from '../save/save-aliases';
-import { saveAdministrationRights, saveCoreAttributes, saveRemainingAttributes } from '../save/save-general';
+import {
+  saveAdministrationRights,
+  saveCoreAttributes,
+  saveLoginAs,
+  saveRemainingAttributes,
+} from '../save/save-general';
 import { savePassword } from '../save/save-password';
 import { saveQuota } from '../save/save-quota';
+import {
+  getQuotaNotificationForbiddenLabel,
+  saveQuotaNotification,
+} from '../save/save-quota-notification';
 import { saveRename } from '../save/save-rename';
 import type { SaveContext, SaveDeps } from '../save/types';
 
@@ -23,6 +32,11 @@ function createDeps(): SaveDeps {
     modifyAccountAttributes: { mutateAsync: vi.fn().mockResolvedValue({ ok: true }) },
     removeDistributionListMember: { mutateAsync: vi.fn().mockResolvedValue({ ok: true }) },
     setCoreAttributes: vi.fn().mockResolvedValue({}),
+    quotaNotification: {
+      isDirty: false,
+      save: vi.fn().mockResolvedValue({ content: 'unchanged', interval: 'unchanged' }),
+    },
+    setLoginAs: { mutateAsync: vi.fn().mockResolvedValue(undefined) },
   } as unknown as SaveDeps;
 }
 
@@ -37,6 +51,7 @@ function createContext(overrides: Partial<SaveContext> = {}): SaveContext {
     onSaved: vi.fn(),
     onDomainRenamed: vi.fn(),
     isAdvanced: true,
+    focusQuotaNotificationField: vi.fn(),
     ...overrides,
   };
 }
@@ -198,7 +213,13 @@ describe('saveAliases', () => {
 
   it('does nothing when mail is unchanged', () => {
     const modifiedKeys = ['displayName'];
-    saveAliases({ mail: 'a@x.com' }, { zimbraId: 'acc-1', mail: 'a@x.com' }, modifiedKeys, deps, ctx);
+    saveAliases(
+      { mail: 'a@x.com' },
+      { zimbraId: 'acc-1', mail: 'a@x.com' },
+      modifiedKeys,
+      deps,
+      ctx,
+    );
     expect(deps.addAlias.mutateAsync).not.toHaveBeenCalled();
     expect(deps.deleteAlias.mutateAsync).not.toHaveBeenCalled();
     expect(modifiedKeys).toEqual(['displayName']);
@@ -337,6 +358,66 @@ describe('saveAdministrationRights', () => {
     );
     expect(deps.removeDistributionListMember.mutateAsync).not.toHaveBeenCalled();
   });
+
+  it('reports a failed removal through notifySaveError', async () => {
+    const deps = createDeps();
+    const ctx = createContext();
+    deps.removeDistributionListMember.mutateAsync = vi
+      .fn()
+      .mockRejectedValue(new Error('remove failed'));
+
+    saveAdministrationRights(
+      { name: 'user@example.com', deleteAdministrationRights: [{ id: 'dl-1' }] },
+      ['zimbraIsAdminAccount'],
+      deps,
+      ctx,
+    );
+
+    await vi.waitFor(() => {
+      expect(ctx.notifySaveError).toHaveBeenCalledWith(new Error('remove failed'));
+    });
+  });
+});
+
+describe('saveLoginAs', () => {
+  it('applies the staged value and removes it from account attributes', async () => {
+    const deps = createDeps();
+    const modifiedKeys = ['loginAs', 'displayName'];
+
+    await saveLoginAs({ loginAs: true }, modifiedKeys, deps, createContext());
+
+    expect(deps.setLoginAs.mutateAsync).toHaveBeenCalledWith(true);
+    expect(modifiedKeys).toEqual(['displayName']);
+  });
+
+  it('removes the grant when the staged value is false', async () => {
+    const deps = createDeps();
+
+    await saveLoginAs({ loginAs: false }, ['loginAs'], deps, createContext());
+
+    expect(deps.setLoginAs.mutateAsync).toHaveBeenCalledWith(false);
+  });
+
+  it('does not apply the value outside Advanced mode', async () => {
+    const deps = createDeps();
+    const modifiedKeys = ['loginAs'];
+
+    await saveLoginAs({ loginAs: true }, modifiedKeys, deps, createContext({ isAdvanced: false }));
+
+    expect(deps.setLoginAs.mutateAsync).not.toHaveBeenCalled();
+    expect(modifiedKeys).toEqual([]);
+  });
+
+  it('notifies and rethrows when setLoginAs fails', async () => {
+    const deps = createDeps();
+    const ctx = createContext();
+    deps.setLoginAs.mutateAsync = vi.fn().mockRejectedValue(new Error('login-as failed'));
+
+    await expect(
+      saveLoginAs({ loginAs: true }, ['loginAs'], deps, ctx),
+    ).rejects.toThrow('login-as failed');
+    expect(ctx.notifySaveError).toHaveBeenCalledWith(new Error('login-as failed'));
+  });
 });
 
 describe('saveCoreAttributes', () => {
@@ -365,6 +446,33 @@ describe('saveCoreAttributes', () => {
     const deps = createDeps();
     await saveCoreAttributes({ zimbraId: 'acc-1' }, ['displayName'], deps, createContext());
     expect(deps.setCoreAttributes).not.toHaveBeenCalled();
+  });
+
+  it('includes abqMode in the body when it was modified', async () => {
+    const deps = createDeps();
+    const ctx = createContext();
+    const modifiedKeys = ['abqMode', 'displayName'];
+    await saveCoreAttributes({ zimbraId: 'acc-1', abqMode: 'strict' }, modifiedKeys, deps, ctx);
+    expect(deps.setCoreAttributes).toHaveBeenCalledWith({
+      abqMode: { value: 'strict', objectName: 'acc-1', configType: 'account' },
+    });
+    expect(modifiedKeys).toEqual(['displayName']);
+  });
+
+  it('includes backupEnabled in the body when it was modified', async () => {
+    const deps = createDeps();
+    const ctx = createContext();
+    const modifiedKeys = ['backupEnabled', 'displayName'];
+    await saveCoreAttributes(
+      { zimbraId: 'acc-1', backupEnabled: true },
+      modifiedKeys,
+      deps,
+      ctx,
+    );
+    expect(deps.setCoreAttributes).toHaveBeenCalledWith({
+      backupEnabled: { value: true, objectName: 'acc-1', configType: 'account' },
+    });
+    expect(modifiedKeys).toEqual(['displayName']);
   });
 
   it('notifies and rethrows when setCoreAttributes fails', async () => {
@@ -412,6 +520,24 @@ describe('saveRemainingAttributes', () => {
     expect(result).toBe('success');
     expect(ctx.successSnackbar).not.toHaveBeenCalled();
     expect(finalize).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears the COS id when switching back to the default COS', async () => {
+    const modifiedKeys = ['zimbraCOSId'];
+    const result = await saveRemainingAttributes(
+      { defaultCOS: true, zimbraCOSId: 'cos-1' },
+      { zimbraId: 'acc-1' },
+      modifiedKeys,
+      false,
+      deps,
+      ctx,
+      finalize,
+    );
+    expect(deps.modifyAccountAttributes.mutateAsync).toHaveBeenCalledWith({
+      id: 'acc-1',
+      modifiedData: { zimbraCOSId: '' },
+    });
+    expect(result).toBe('success');
   });
 
   it('masks the password field on a password-only save', async () => {
@@ -464,5 +590,93 @@ describe('saveRemainingAttributes', () => {
     expect(result).toBe('failed');
     expect(ctx.notifySaveError).toHaveBeenCalled();
     expect(finalize).not.toHaveBeenCalled();
+  });
+});
+
+describe('saveQuotaNotification', () => {
+  let deps: SaveDeps;
+  let ctx: SaveContext;
+
+  function mockSave(result: Awaited<ReturnType<SaveDeps['quotaNotification']['save']>>): void {
+    vi.mocked(deps.quotaNotification.save).mockResolvedValue(result);
+  }
+
+  beforeEach(() => {
+    deps = createDeps();
+    ctx = createContext();
+  });
+
+  it('does not call anything when the notification settings are not dirty', async () => {
+    await saveQuotaNotification(deps, ctx);
+
+    expect(deps.quotaNotification.save).not.toHaveBeenCalled();
+    expect(ctx.errorSnackbar).not.toHaveBeenCalled();
+  });
+
+  it('saves the notification settings when dirty', async () => {
+    Object.assign(deps.quotaNotification, { isDirty: true });
+    mockSave({ content: 'saved', interval: 'unchanged' });
+
+    await expect(saveQuotaNotification(deps, ctx)).resolves.toBe('saved');
+
+    expect(deps.quotaNotification.save).toHaveBeenCalledTimes(1);
+    expect(ctx.errorSnackbar).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      { content: 'failed', interval: 'saved' },
+      'The quota notification message could not be saved. Please try again.',
+    ],
+    [
+      { content: 'saved', interval: 'failed' },
+      'The quota notification frequency could not be saved. Please try again.',
+    ],
+    [
+      { content: 'failed', interval: 'failed' },
+      'The quota notification message and frequency could not be saved. Please try again.',
+    ],
+  ] as const)('reports %j and stops the save', async (result, label) => {
+    Object.assign(deps.quotaNotification, { isDirty: true });
+    mockSave(result);
+
+    await expect(saveQuotaNotification(deps, ctx)).rejects.toThrow();
+
+    expect(ctx.errorSnackbar).toHaveBeenCalledWith(label);
+  });
+
+  it('reports forbidden without a snackbar and without stopping the save', async () => {
+    Object.assign(deps.quotaNotification, { isDirty: true });
+    mockSave({ content: 'failed', interval: 'failed', forbidden: true });
+
+    await expect(saveQuotaNotification(deps, ctx)).resolves.toBe('forbidden');
+
+    expect(ctx.errorSnackbar).not.toHaveBeenCalled();
+    expect(ctx.focusQuotaNotificationField).not.toHaveBeenCalled();
+  });
+
+  it('asks to focus the field rejected by the backend', async () => {
+    Object.assign(deps.quotaNotification, { isDirty: true });
+    mockSave({ content: 'failed', interval: 'unchanged', focusField: 'body' });
+
+    await expect(saveQuotaNotification(deps, ctx)).rejects.toThrow();
+
+    expect(ctx.focusQuotaNotificationField).toHaveBeenCalledWith('body');
+  });
+});
+
+describe('getQuotaNotificationForbiddenLabel', () => {
+  const t = ((key: string, fallback?: string) => fallback ?? key) as never;
+
+  it('says only that the admin has no permission when nothing else changed', () => {
+    expect(getQuotaNotificationForbiddenLabel(t, false)).toBe(
+      'You do not have permission to change the quota notification settings.',
+    );
+  });
+
+  it('says that the other changes were saved', () => {
+    expect(getQuotaNotificationForbiddenLabel(t, true)).toBe(
+      'The other changes have been saved. You do not have permission to change the quota notification settings.',
+    );
   });
 });

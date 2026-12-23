@@ -97,7 +97,7 @@ export const DomainCosLink = ({
       attributes.push({ n: '+zimbraDomainCOSMaxAccounts', _content: `${cId}:${cosMaxAccValue}` });
     }
 
-    modifyDomainMutation
+    void modifyDomainMutation
       .mutateAsync({ id: domainId, _jsns: ZIMBRA_ADMIN_URN, a: attributes })
       .then(() => {
         setMaxAccountValue('');
@@ -130,7 +130,7 @@ export const DomainCosLink = ({
       { n: '-zimbraDomainCOSMaxAccounts', _content: `${cId}:${cosMaxAccValue}` },
     ];
 
-    modifyDomainMutation
+    void modifyDomainMutation
       .mutateAsync({ id: domainId, _jsns: ZIMBRA_ADMIN_URN, a: attributes })
       .then(() => {
         setMaxAccountValue('');
@@ -141,7 +141,7 @@ export const DomainCosLink = ({
 
   function markAsDefaultCos(cId: string): void {
     if (!cId) return;
-    modifyDomainMutation.mutateAsync({
+    void modifyDomainMutation.mutateAsync({
       id: domainId,
       _jsns: ZIMBRA_ADMIN_URN,
       a: [{ n: 'zimbraDomainDefaultCOSId', _content: cId }],
@@ -192,7 +192,7 @@ export const DomainCosLink = ({
               <ds-text as="span" size="medium" weight="light" color="gray0">
                 {t('label.default_cos', 'Default COS')}
               </ds-text>
-              <ds-icon icon="Star" color="primary"></ds-icon>
+              <ds-icon icon="Star" color="primary-text"></ds-icon>
             </div>
           )}
         </div>,
@@ -203,7 +203,7 @@ export const DomainCosLink = ({
             <ds-text as="span">{t('label.set_as_default', 'Set as Default')}</ds-text>
             <ds-icon
               icon="StarOutline"
-              color="primary"
+              color="primary-text"
               onClick={(event: { stopPropagation: () => void }) => {
                 event.stopPropagation();
                 markAsDefaultCos(item.id);
@@ -211,7 +211,7 @@ export const DomainCosLink = ({
             ></ds-icon>
             <ds-icon
               icon="Close"
-              color="primary"
+              color="primary-text"
               onClick={(event: { stopPropagation: () => void }) => {
                 event.stopPropagation();
                 onRemoveCosLinkToDomain(item.id, item.value);

@@ -22,9 +22,6 @@ const handleZextrasSoapAction: HttpResponseResolver = async ({ request }) => {
 	const action = body?.Body?.zextras?.action;
 	const withContent = (payload: unknown, init?: ResponseInit) =>
 		HttpResponse.json({ Body: { response: { content: JSON.stringify(payload) } } }, init);
-	if (action === 'getLicenseInfo') {
-		return withContent({ ok: true, response: { type: 'None', features: [] } });
-	}
 	if (action === 'getVersion') {
 		return withContent({ ok: true, response: { version: '0.0.0' } });
 	}
@@ -66,6 +63,11 @@ const defaultHandlers = [
 	soapFallbackHandler('GetCos'),
 	soapFallbackHandler('SearchDirectory'),
 	http.get('/services/catalog/services', () => HttpResponse.json({ items: [] })),
+	// Quota notification settings: tests that do not care get "not available", which hides the section.
+	http.all(/\/service\/extension\/zextras_admin\/quota\/notification\/configs\//, () =>
+		new HttpResponse(null, { status: 404 }),
+	),
+	http.get('/services/license/v1/info', () => HttpResponse.json({}, { status: 404 })),
 	http.get(
 		'/service/extension/zextras_admin/core/getAllServers',
 		() => HttpResponse.json({ items: [] }),
@@ -94,10 +96,10 @@ type BrowserAPIInterceptor = {
 type WorkerStartOptions = NonNullable<Parameters<typeof worker.start>[0]>;
 
 export const startMockWorker = async (
-	options?: Pick<WorkerStartOptions, 'onUnhandledRequest'>,
+	options?: Pick<WorkerStartOptions, 'onUnhandledFrame'>,
 ) => {
 	await worker.start({
-		onUnhandledRequest: options?.onUnhandledRequest ?? 'warn',
+		onUnhandledFrame: options?.onUnhandledFrame ?? 'warn',
 		quiet: true,
 	});
 };
@@ -227,6 +229,33 @@ export const delayedSoapApiForBrowser = <RequestParamsType, ResponseType = never
     getLastRequest: () => requests[requests.length - 1],
     getCalledTimes: () => calledTimes,
   };
+};
+
+/**
+ * Answers the SOAP request only once `release` is called, like a slow server, so a test can
+ * check what the UI does while the response is still pending.
+ */
+export const heldSoapApiForBrowser = <ResponseType>(
+  apiAction: string,
+  response: ResponseType,
+): { release: () => void } => {
+  let release = (): void => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+
+  worker.use(
+    http.post(`/service/admin/soap/${apiAction}Request`, async () => {
+      await released;
+      return HttpResponse.json({
+        Body: {
+          [`${apiAction}Response`]: response,
+        },
+      });
+    }),
+  );
+
+  return { release: () => release() };
 };
 
 export const createBrowserZextrasActionInterceptor = (

@@ -22,20 +22,16 @@ export function useRenameCos(cosId?: string) {
     onSuccess: async (_data, body) => {
       await flushCache('cos', 'id', body.id._content);
       if (cosId) {
-        queryClient.invalidateQueries({ queryKey: cosQueryKeys.detail(cosId) });
+        void queryClient.invalidateQueries({ queryKey: cosQueryKeys.detail(cosId) });
       }
       await queryClient.invalidateQueries({ queryKey: cosQueryKeys.all });
     },
     onError: (error) => {
       createSnackbar({
-        key: 'error',
         severity: 'error',
         label:
           error?.message ||
           t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
     },
   });

@@ -10,7 +10,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ModalManager, SnackbarManager } from '@zextras/ui-components';
 import { useContextBridge } from '@zextras/ui-shared';
 import i18next, { type i18n } from 'i18next';
-import React, { useMemo } from 'react';
+import React from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { createMemoryRouter, RouterProvider, useLocation, useNavigate } from 'react-router';
 
@@ -23,7 +23,7 @@ const getAppI18n = (): i18n => {
     return cachedAppI18n;
   }
   cachedAppI18n = i18next.createInstance();
-  cachedAppI18n.init({
+  void cachedAppI18n.init({
     lng: 'en',
     fallbackLng: 'en',
     debug: false,
@@ -49,7 +49,10 @@ export const getQueryClient = (): QueryClient => {
     defaultOptions: {
       queries: {
         retry: false,
-        gcTime: 0,
+        // Not 0: data seeded with setQueryData must survive until the component subscribes,
+        // which can be several timer ticks later on a busy machine. The root afterAll clears
+        // every registered client (clearQueryClients), so nothing outlives the test file.
+        gcTime: Infinity,
         staleTime: Infinity,
         refetchOnMount: false,
         refetchOnWindowFocus: false,
@@ -61,12 +64,14 @@ export const getQueryClient = (): QueryClient => {
   return queryClient;
 };
 
+const { add: addToContextBridge } = useContextBridge.getState();
+
 export const I18NextTestProvider = ({
   children,
 }: {
   children: React.ReactNode;
 }): React.JSX.Element => {
-  const i18nInstance = useMemo(() => getAppI18n(), []);
+  const i18nInstance = getAppI18n();
 
   return <I18nextProvider i18n={i18nInstance}>{children}</I18nextProvider>;
 };
@@ -81,22 +86,18 @@ export const BootstrapBridgeProvider = ({
   const createSnackbar = () => ({});
   const createModal = () => {};
 
-  const history = useMemo(
-    () => ({
-      push: (to: string) => navigate(to),
-      replace: (to: string) => navigate(to, { replace: true }),
-      goBack: () => navigate(-1),
-      go: (delta: number) => navigate(delta),
-      location,
-      createHref: (to: string) => to,
-      listen: () => () => {},
-    }),
-    [navigate, location],
-  );
+  const history = {
+    push: (to: string) => navigate(to),
+    replace: (to: string) => navigate(to, { replace: true }),
+    goBack: () => navigate(-1),
+    go: (delta: number) => navigate(delta),
+    location,
+    createHref: (to: string) => to,
+    listen: () => () => {},
+  };
 
   // Initialize the context bridge immediately and synchronously
-  const { add } = useContextBridge.getState();
-  add({
+  addToContextBridge({
     functions: {
       getHistory: () => history,
       createSnackbar,
@@ -113,36 +114,29 @@ export const Wrapper = ({
   initialRouterEntry,
   withDomainIdRoute,
 }: WrapperProps) => {
-  const defaultQueryClient = useMemo(() => getQueryClient(), []);
+  const defaultQueryClient = getQueryClient();
   const queryClient = providedQueryClient ?? defaultQueryClient;
 
-  const tree = useMemo(
-    () => (
-      <QueryClientProvider client={queryClient}>
+  const tree = (
+    <QueryClientProvider client={queryClient}>
+      <I18NextTestProvider>
         <SnackbarManager>
-          <I18NextTestProvider>
-            <ModalManager>
-              <BootstrapBridgeProvider>{children}</BootstrapBridgeProvider>
-            </ModalManager>
-          </I18NextTestProvider>
+          <ModalManager>
+            <BootstrapBridgeProvider>{children}</BootstrapBridgeProvider>
+          </ModalManager>
         </SnackbarManager>
-      </QueryClientProvider>
-    ),
-    [children, queryClient],
+      </I18NextTestProvider>
+    </QueryClientProvider>
   );
 
-  const router = useMemo(
-    () =>
-      createMemoryRouter(
-        [
-          ...(withDomainIdRoute ? [{ path: '/:domainId/*', element: tree }] : []),
-          { path: '*', element: tree },
-        ],
-        {
-          initialEntries: [initialRouterEntry ?? '/'],
-        },
-      ),
-    [withDomainIdRoute, tree, initialRouterEntry],
+  const router = createMemoryRouter(
+    [
+      ...(withDomainIdRoute ? [{ path: '/:domainId/*', element: tree }] : []),
+      { path: '*', element: tree },
+    ],
+    {
+      initialEntries: [initialRouterEntry ?? '/'],
+    },
   );
 
   return <RouterProvider router={router} />;

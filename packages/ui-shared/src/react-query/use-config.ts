@@ -5,13 +5,12 @@
  */
 
 import { useQuery, useQueryClient, UseQueryOptions } from '@tanstack/react-query';
-import { useCallback } from 'react';
 
 import { soapFetch } from '../network/fetch';
 
 type Attribute = {
-	n: string;
-	_content: string;
+  n: string;
+  _content: string;
 };
 
 type ConfigOptions = Omit<UseQueryOptions<Array<Attribute>>, 'queryKey' | 'queryFn'> & {
@@ -45,9 +44,9 @@ export const useAllConfig = (options: ConfigOptions = {}) => {
     ...queryOptions,
   });
 
-  const invalidate = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ['all-config'] });
-  }, [queryClient]);
+  const invalidate = () => {
+    void queryClient.invalidateQueries({ queryKey: ['all-config'] });
+  };
 
   return {
     ...queryResult,

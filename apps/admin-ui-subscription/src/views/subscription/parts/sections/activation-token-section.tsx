@@ -5,9 +5,9 @@
  */
 
 import { useSnackbar } from '@zextras/ui-components';
-import { useActivateLicense, useLicenseInfo, useRemoveLicense } from '@zextras/ui-shared';
+import { useActivateLicense, useLicenseV1Info, useRemoveLicense } from '@zextras/ui-shared';
 import { format } from 'date-fns';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DATE_FORMAT } from '../../constants';
@@ -15,6 +15,7 @@ import { ActivationError } from '../activation/activation-error';
 import { ActivationProgress } from '../activation/activation-progress';
 import { ChangeTokenModal } from '../modals/change-token-modal';
 import { DeactivateTokenModal } from '../modals/deactivate-token-modal';
+import { DetailItem } from './detail-item';
 import styles from './sections.module.css';
 
 export type ActivationTokenMenuOption = 'change-token' | 'renew-token' | 'deactivate-license';
@@ -23,7 +24,7 @@ type ActivationTokenSectionProps = {
   onMenuOptionSelect?: (option: ActivationTokenMenuOption) => void;
 };
 
-function formatDateValue(value?: number): string {
+function formatDateValue(value?: string): string {
   if (!value) {
     return '-';
   }
@@ -46,24 +47,27 @@ function maskToken(token?: string): string {
 
 export const ActivationTokenSection = ({ onMenuOptionSelect }: ActivationTokenSectionProps) => {
   const { t } = useTranslation();
-  const { data: licenseData } = useLicenseInfo();
+  const { data: licenseData } = useLicenseV1Info();
   const activateLicenseMutation = useActivateLicense();
   const removeLicenseMutation = useRemoveLicense();
   const menuWrapperRef = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
+  const contentId = useId();
+  const menuButtonId = useId();
+  const menuId = useId();
   const [showToken, setShowToken] = useState(false);
   const [changeTokenModalOpen, setChangeTokenModalOpen] = useState(false);
   const [deactivateModalOpen, setDeactivateModalOpen] = useState(false);
   const [showActivationResult, setShowActivationResult] = useState(false);
   const createSnackbar = useSnackbar();
-  const response = licenseData?.response;
+  const license = licenseData;
   const displayedToken = () => {
-    if (!response?.authenticationToken) {
+    if (!license?.activationToken) {
       return '-';
     }
 
-    return showToken ? response.authenticationToken : maskToken(response.authenticationToken);
+    return showToken ? license.activationToken : maskToken(license.activationToken);
   };
 
   const toggleOpen = (): void => {
@@ -101,15 +105,11 @@ export const ActivationTokenSection = ({ onMenuOptionSelect }: ActivationTokenSe
     } else {
       onMenuOptionSelect?.(option);
       createSnackbar({
-        key: 'info-snackbar',
         severity: 'info',
         label: t(
           'core.subscription.renewal_in_progress',
           'Subscription renewal feature is in progress.',
         ),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
     }
   };
@@ -149,7 +149,13 @@ export const ActivationTokenSection = ({ onMenuOptionSelect }: ActivationTokenSe
   return (
     <div className={`${styles.sectionWrapper} ${styles.detailsSection}`}>
       <div className={styles.activationHeaderRow}>
-        <button type="button" className={styles.detailsToggle} onClick={toggleOpen}>
+        <button
+          type="button"
+          className={styles.detailsToggle}
+          aria-expanded={open}
+          aria-controls={open ? contentId : undefined}
+          onClick={toggleOpen}
+        >
           <ds-icon icon={open ? 'ChevronUp' : 'ChevronDown'} size="1rem" />
           <ds-text weight="bold" color="gray0">
             {t('core.subscription.activationToken', 'Activation token')}
@@ -160,16 +166,30 @@ export const ActivationTokenSection = ({ onMenuOptionSelect }: ActivationTokenSe
           <div ref={menuWrapperRef} className={styles.activationMenuWrapper}>
             <button
               type="button"
-              className={styles.menuTriggerButton}
+              className={
+                menuOpen
+                  ? `${styles.menuTriggerButton} ${styles.menuTriggerButtonOpen}`
+                  : styles.menuTriggerButton
+              }
+              id={menuButtonId}
               aria-label={t('label.moreOptions', 'More options')}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-controls={menuOpen ? menuId : undefined}
               onClick={(): void => setMenuOpen((prev) => !prev)}
             >
               <ds-icon icon="MoreVertical" size="1.5rem" />
             </button>
             {menuOpen && (
-              <div className={styles.activationMenuList}>
+              <div
+                id={menuId}
+                role="menu"
+                aria-labelledby={menuButtonId}
+                className={styles.activationMenuList}
+              >
                 <button
                   type="button"
+                  role="menuitem"
                   className={styles.activationMenuItem}
                   onClick={(): void => handleMenuOption('renew-token')}
                 >
@@ -178,6 +198,7 @@ export const ActivationTokenSection = ({ onMenuOptionSelect }: ActivationTokenSe
                 </button>
                 <button
                   type="button"
+                  role="menuitem"
                   className={styles.activationMenuItem}
                   onClick={(): void => handleMenuOption('change-token')}
                 >
@@ -187,6 +208,7 @@ export const ActivationTokenSection = ({ onMenuOptionSelect }: ActivationTokenSe
                 <ds-divider></ds-divider>
                 <button
                   type="button"
+                  role="menuitem"
                   className={`${styles.activationMenuItem} ${styles.activationMenuDangerItem}`}
                   onClick={(): void => handleMenuOption('deactivate-license')}
                 >
@@ -202,14 +224,12 @@ export const ActivationTokenSection = ({ onMenuOptionSelect }: ActivationTokenSe
       </div>
 
       {open && (
-        <div className={styles.activationDetailsGrid}>
-          <div className={styles.detailItem}>
-            <ds-text size="small" className={styles.detailLabel}>
-              {t('core.subscription.token', 'Token')}
-            </ds-text>
-            <div className={styles.detailValueRow}>
-              <ds-text className={styles.detailValue}>{displayedToken()}</ds-text>
-              {response?.authenticationToken && (
+        <div id={contentId} className={styles.activationDetailsGrid}>
+          <DetailItem
+            label={t('core.subscription.token', 'Token')}
+            value={displayedToken()}
+            actions={
+              license?.activationToken && (
                 <button
                   type="button"
                   className={styles.showTokenButton}
@@ -219,44 +239,24 @@ export const ActivationTokenSection = ({ onMenuOptionSelect }: ActivationTokenSe
                     ? t('core.subscription.hideToken', 'Hide token')
                     : t('core.subscription.showToken', 'Show token')}
                 </button>
-              )}
-            </div>
-          </div>
-
-          <div className={styles.detailItem}>
-            <ds-text size="small" className={styles.detailLabel}>
-              {t('core.subscription.startDate', 'Start date')}
-            </ds-text>
-            <div className={styles.detailValueRow}>
-              <ds-text className={styles.detailValue}>
-                {formatDateValue(response?.dateStart)}
-              </ds-text>
-            </div>
-          </div>
-
-          {response?.type !== 'ISP' && (
+              )
+            }
+          />
+          <DetailItem
+            className={styles.activationFullWidthRow}
+            label={t('core.subscription.startDate', 'Start date')}
+            value={formatDateValue(license?.startDate)}
+          />
+          {license && (license.licenseType === 'metered' || license.licenseType === 'isp') && (
             <>
-              <div className={styles.detailItem}>
-                <ds-text size="small" className={styles.detailLabel}>
-                  {t('core.subscription.lastValidationCheck', 'Last validation check')}
-                </ds-text>
-                <div className={styles.detailValueRow}>
-                  <ds-text className={styles.detailValue}>
-                    {formatDateValue(response?.lastValidationCheck)}
-                  </ds-text>
-                </div>
-              </div>
-
-              <div className={styles.detailItem}>
-                <ds-text size="small" className={styles.detailLabel}>
-                  {t('core.subscription.nextValidationCheck', 'Next validation check')}
-                </ds-text>
-                <div className={styles.detailValueRow}>
-                  <ds-text className={styles.detailValue}>
-                    {formatDateValue(response?.nextValidationDeadline)}
-                  </ds-text>
-                </div>
-              </div>
+              <DetailItem
+                label={t('label.last_sync', 'Last sync')}
+                value={formatDateValue(license.lastValidationCheck)}
+              />
+              <DetailItem
+                label={t('label.next_sync', 'Next sync')}
+                value={formatDateValue(license.nextValidationDeadline)}
+              />
             </>
           )}
         </div>

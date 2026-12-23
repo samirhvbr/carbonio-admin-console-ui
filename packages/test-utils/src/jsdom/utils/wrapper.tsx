@@ -6,13 +6,13 @@
 
 import { ModalManager, SnackbarManager } from '@zextras/ui-components';
 import i18next, { type i18n } from 'i18next';
-import React, { useMemo } from 'react';
+import React from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter } from 'react-router';
 
 const getAppI18n = (): i18n => {
   const newI18n = i18next.createInstance();
-  newI18n.init({
+  void newI18n.init({
     lng: 'en',
     fallbackLng: 'en',
     debug: false,
@@ -34,7 +34,7 @@ export const I18NextTestProvider = ({
 }: {
   children: React.ReactNode;
 }): React.JSX.Element => {
-  const i18nInstance = useMemo(() => getAppI18n(), []);
+  const i18nInstance = getAppI18n();
 
   return <I18nextProvider i18n={i18nInstance}>{children}</I18nextProvider>;
 };
@@ -44,10 +44,10 @@ export const Wrapper = ({ initialRouterEntries, children }: WrapperProps): React
     initialEntries={initialRouterEntries}
     initialIndex={(initialRouterEntries?.length || 1) - 1}
   >
-    <SnackbarManager>
-      <I18NextTestProvider>
+    <I18NextTestProvider>
+      <SnackbarManager>
         <ModalManager>{children}</ModalManager>
-      </I18NextTestProvider>
-    </SnackbarManager>
+      </SnackbarManager>
+    </I18NextTestProvider>
   </MemoryRouter>
 );

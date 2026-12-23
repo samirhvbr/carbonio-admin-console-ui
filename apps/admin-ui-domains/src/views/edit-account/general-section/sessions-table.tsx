@@ -65,7 +65,7 @@ export const SessionsTable = () => {
         style={{ cursor: 'pointer' }}
         onClick={(): void => addSelection(item)}
       >
-        <ds-text as="span" size="small" weight="light" key={item?.zid} color="#828282">
+        <ds-text as="span" size="small" weight="light" key={item?.zid} color="secondary">
           {item?.name}
         </ds-text>
       </Container>,
@@ -75,7 +75,7 @@ export const SessionsTable = () => {
         style={{ cursor: 'pointer' }}
         onClick={(): void => addSelection(item)}
       >
-        <ds-text as="span" size="small" weight="light" key={item?.zid} color="#828282">
+        <ds-text as="span" size="small" weight="light" key={item?.zid} color="secondary">
           {item?.sid}
         </ds-text>
       </Container>,
@@ -85,7 +85,7 @@ export const SessionsTable = () => {
         style={{ cursor: 'pointer' }}
         onClick={(): void => addSelection(item)}
       >
-        <ds-text as="span" size="small" weight="light" key={item?.zid} color="#828282">
+        <ds-text as="span" size="small" weight="light" key={item?.zid} color="secondary">
           {''}
         </ds-text>
       </Container>,
@@ -95,7 +95,7 @@ export const SessionsTable = () => {
         style={{ cursor: 'pointer' }}
         onClick={(): void => addSelection(item)}
       >
-        <ds-text as="span" size="small" weight="light" key={item?.zid} color="#828282">
+        <ds-text as="span" size="small" weight="light" key={item?.zid} color="secondary">
           {''}
         </ds-text>
       </Container>,
@@ -122,12 +122,8 @@ export const SessionsTable = () => {
         setEndedSids((prev) => [...prev, selectedSession[0]]);
         setSelectedSession([]);
         createSnackbar({
-          key: 'success',
           severity: 'success',
           label: t('label.session_end_success', 'Session end successfully'),
-          autoHideTimeout: 3000,
-          hideButton: true,
-          replace: true,
         });
       })
       .catch(handleEndSessionError)

@@ -78,7 +78,7 @@ export type BackupArchivingStore = {
 };
 
 export type BucketItem = {
-  storeType: string;
+  label: string;
   bucketName: string;
   uuid: string;
 };
@@ -173,6 +173,8 @@ export type GetServerResponse = {
     backup_initialized?: boolean;
     available_space_for_metadata?: number;
     available_space_for_blobs?: number;
+    total_space_for_metadata?: number;
+    total_space_for_blobs?: number;
   };
 };
 

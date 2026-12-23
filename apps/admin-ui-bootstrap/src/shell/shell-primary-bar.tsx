@@ -13,6 +13,7 @@ import {
 } from '@zextras/ui-shared';
 import { map, sortBy, trim } from 'lodash-es';
 import React, { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 
 import { BadgeWrap } from './badge-wrap';
@@ -91,6 +92,7 @@ const PrimaryBarElement = ({ view, active, isExpanded, onClick }: PrimaryBarItem
 type ShellPrimaryBarProps = { activeRoute: AppRoute | undefined };
 
 const ShellPrimaryBar = ({ activeRoute }: ShellPrimaryBarProps) => {
+  const [t] = useTranslation();
   const isOpen = useUtilityBarStore((s) => s.primaryBarState);
 
   const setIsOpen = useUtilityBarStore((s) => s.setPrimaryBarState);
@@ -151,6 +153,7 @@ const ShellPrimaryBar = ({ activeRoute }: ShellPrimaryBarProps) => {
       <Container
         className={styles.primaryBarContainer}
         role="menu"
+        aria-label={t('label.main_menu', 'Main menu')}
         width={isOpen ? 192 : 44}
         minWidth={44}
         maxWidth={192}
@@ -171,7 +174,7 @@ const ShellPrimaryBar = ({ activeRoute }: ShellPrimaryBarProps) => {
                   <PrimaryBarElement
                     key={view?.id}
                     onClick={(): void => {
-                      navigate(`/${routes[view?.id]}`);
+                      void navigate(`/${routes[view?.id]}`);
                     }}
                     view={view}
                     isExpanded={isOpen}
@@ -179,21 +182,19 @@ const ShellPrimaryBar = ({ activeRoute }: ShellPrimaryBarProps) => {
                   />
                 )}
                 {view?.section && isOpen && (
-                  <>
-                    <Row
-                      mainAlignment="flex-start"
-                      crossAlignment="flex-start"
-                      width="100%"
-                      padding={{ left: 'large', right: 'large' }}
-                    >
-                      <ds-text as="strong" size="small" weight="bold" color="#CFD5DC">
-                        <Padding top="large" bottom="small">
-                          {view?.section?.label}
-                        </Padding>
-                      </ds-text>
-                      <ds-divider></ds-divider>
-                    </Row>
-                  </>
+                  <Row
+                    mainAlignment="flex-start"
+                    crossAlignment="flex-start"
+                    width="100%"
+                    padding={{ left: 'large', right: 'large' }}
+                  >
+                    <ds-text as="strong" size="small" weight="bold" color="gray2">
+                      <Padding top="large" bottom="small">
+                        {view?.section?.label}
+                      </Padding>
+                    </ds-text>
+                    <ds-divider></ds-divider>
+                  </Row>
                 )}
                 {view?.section && !isOpen && view?.children && (
                   <Container height="auto" padding={{ left: 'medium', right: 'medium' }}>
@@ -206,7 +207,7 @@ const ShellPrimaryBar = ({ activeRoute }: ShellPrimaryBarProps) => {
                     <PrimaryBarElement
                       key={item?.id}
                       onClick={(): void => {
-                        navigate(`/${routes[item?.id]}`);
+                        void navigate(`/${routes[item?.id]}`);
                       }}
                       view={item}
                       isExpanded={isOpen}

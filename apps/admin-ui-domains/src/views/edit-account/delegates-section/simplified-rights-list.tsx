@@ -15,6 +15,7 @@ import { RightsTable } from './rights-table';
 import {
   buildDelegateRows,
   buildSimplifiedRevokeBatch,
+  delegateErrorSnackbar,
   type DelegateRightsType,
   selectDelegatesForRemoval,
 } from './utils';
@@ -84,20 +85,20 @@ export const SimplifiedRightsList = ({
           otherAccount: accountDetail?.zimbraMailDeliveryAddress,
         },
         {
+          onSuccess: (): void => {
+            createSnackbar({
+              severity: 'success',
+              label: t('account_details.delegate_deleted_successfully', 'Delegate deleted successfully'),
+            });
+          },
+          onError: (error): void => {
+            createSnackbar(delegateErrorSnackbar(t, error));
+          },
           onSettled: (): void => {
             refetchGrants();
           },
         },
       );
-
-      createSnackbar({
-        key: 'success',
-        severity: 'success',
-        label: t('account_details.delegate_deleted_successfully', 'Delegate deleted successfully'),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
-      });
     }
   };
 
@@ -112,6 +113,10 @@ export const SimplifiedRightsList = ({
         orientation="horizontal"
       >
         <RightsTable
+          label={t(
+            'account_details.account_with_read_write_rights',
+            'Accounts with <bold>Read/Write</bold> rights',
+          ).replaceAll(/<\/?bold>/g, '')}
           title={
             <Trans
               i18nKey="account_details.account_with_read_write_rights"
@@ -127,6 +132,10 @@ export const SimplifiedRightsList = ({
           onRemoveAll={(): void => handleSimpleDeleteDelegate(false, 'readWrite')}
         />
         <RightsTable
+          label={t(
+            'account_details.account_with_read_only_rights',
+            'Accounts with <bold>Read Only</bold> rights',
+          ).replaceAll(/<\/?bold>/g, '')}
           title={
             <Trans
               i18nKey="account_details.account_with_read_only_rights"
@@ -142,6 +151,10 @@ export const SimplifiedRightsList = ({
           onRemoveAll={(): void => handleSimpleDeleteDelegate(false, 'read')}
         />
         <RightsTable
+          label={t(
+            'account_details.account_with_send_rights',
+            'Account with <bold>SendAs/SendonBehalf</bold> rights on',
+          ).replaceAll(/<\/?bold>/g, '')}
           title={
             <Trans
               i18nKey="account_details.account_with_send_rights"

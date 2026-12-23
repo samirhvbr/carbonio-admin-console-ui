@@ -121,6 +121,7 @@ export const MTAStats = () => {
     },
   ];
 
+  const selectedServerState = mailServerStats.find((item) => item?.id === selectedServer[0]);
   const serverTableRow: Array<TRow> = mailServerStats.map((item: MtaStats) => ({
     id: item?.id,
     columns: [
@@ -132,7 +133,13 @@ export const MTAStats = () => {
           setSelectedServer([item?.id]);
         }}
       >
-        <ds-text as="span" size="small" weight="regular" key={`${item?.id}display-child`} color="gray0">
+        <ds-text
+          as="span"
+          size="small"
+          weight="regular"
+          key={`${item?.id}display-child`}
+          color="gray0"
+        >
           {item?.serverName}
         </ds-text>
       </Container>,
@@ -144,7 +151,13 @@ export const MTAStats = () => {
           setSelectedServer([item.id]);
         }}
       >
-        <ds-text as="span" size="small" weight="regular" key={`${item?.id}display-child`} color="gray0">
+        <ds-text
+          as="span"
+          size="small"
+          weight="regular"
+          key={`${item?.id}display-child`}
+          color="gray0"
+        >
           {item?.active}
         </ds-text>
       </Container>,
@@ -156,7 +169,13 @@ export const MTAStats = () => {
           setSelectedServer([item?.id]);
         }}
       >
-        <ds-text as="span" size="small" weight="regular" key={`${item?.id}display-child`} color="gray0">
+        <ds-text
+          as="span"
+          size="small"
+          weight="regular"
+          key={`${item?.id}display-child`}
+          color="gray0"
+        >
           {item?.corrupt}
         </ds-text>
       </Container>,
@@ -168,7 +187,13 @@ export const MTAStats = () => {
           setSelectedServer([item?.id]);
         }}
       >
-        <ds-text as="span" size="small" weight="regular" key={`${item?.id}display-child`} color="gray0">
+        <ds-text
+          as="span"
+          size="small"
+          weight="regular"
+          key={`${item?.id}display-child`}
+          color="gray0"
+        >
           {item?.deferred}
         </ds-text>
       </Container>,
@@ -180,7 +205,13 @@ export const MTAStats = () => {
           setSelectedServer([item?.id]);
         }}
       >
-        <ds-text as="span" size="small" weight="regular" key={`${item?.id}display-child`} color="gray0">
+        <ds-text
+          as="span"
+          size="small"
+          weight="regular"
+          key={`${item?.id}display-child`}
+          color="gray0"
+        >
           {item?.incoming}
         </ds-text>
       </Container>,
@@ -192,7 +223,13 @@ export const MTAStats = () => {
           setSelectedServer([item?.id]);
         }}
       >
-        <ds-text as="span" size="small" weight="regular" key={`${item?.id}display-child`} color="gray0">
+        <ds-text
+          as="span"
+          size="small"
+          weight="regular"
+          key={`${item?.id}display-child`}
+          color="gray0"
+        >
           {item?.hold}
         </ds-text>
       </Container>,
@@ -202,7 +239,7 @@ export const MTAStats = () => {
   function scanServer() {
     setScanTime(new Date());
     mtaServerList.forEach((server) => {
-      queryClient.invalidateQueries({ queryKey: mtaQueryKeys.mailQueueInfo(server.name) });
+      void queryClient.invalidateQueries({ queryKey: mtaQueryKeys.mailQueueInfo(server.name) });
     });
   }
 
@@ -225,25 +262,18 @@ export const MTAStats = () => {
         await Promise.all(flushRequest);
         setSelectedServer([]);
         mtaServerList.forEach((server) => {
-          queryClient.invalidateQueries({ queryKey: mtaQueryKeys.mailQueueInfo(server.name) });
+          void queryClient.invalidateQueries({ queryKey: mtaQueryKeys.mailQueueInfo(server.name) });
         });
         createSnackbar({
-          key: 'success',
           severity: 'success',
           label: t('mta.mail_queue_flush_successfully', 'Mail queue flush successfully'),
-          autoHideTimeout: 3000,
-          hideButton: true,
-          replace: true,
         });
       } catch (error) {
         createSnackbar({
-          key: 'error',
           severity: 'error',
-          label: (error as { error?: { message?: string } })?.error?.message
-            ?? t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-          autoHideTimeout: 3000,
-          hideButton: true,
-          replace: true,
+          label:
+            (error as { error?: { message?: string } })?.error?.message ??
+            t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
         });
       } finally {
         setFlushRequestInProgress(false);
@@ -255,7 +285,8 @@ export const MTAStats = () => {
     setSelectedServer([]);
   }
 
-  const currentTime = scanTime ?? (serverQueueQueries.some((q) => q.dataUpdatedAt) ? new Date() : null);
+  const currentTime =
+    scanTime ?? (serverQueueQueries.some((q) => q.dataUpdatedAt) ? new Date() : null);
 
   return (
     <Container background="gray6" mainAlignment="flex-start">
@@ -388,6 +419,7 @@ export const MTAStats = () => {
         </Container>
         <Container mainAlignment="flex-start" crossAlignment="flex-start" height="auto">
           <Table
+            label={t('mta.queue', 'Queue')}
             rows={serverTableRow}
             headers={serverHeader}
             selectedRows={selectedServer}
@@ -421,16 +453,16 @@ export const MTAStats = () => {
                 crossAlignment="center"
                 style={{ textAlign: 'center' }}
               >
-                <ds-text as="p" weight="light" color="#828282" size="large" overflow="break-word">
+                <ds-text as="p" weight="light" color="secondary" size="large" overflow="break-word">
                   {t('label.this_list_is_empty', 'This list is empty.')}
                 </ds-text>
               </Row>
             </Container>
           )}
           {selectedServer && selectedServer.length > 0 && (
-            <ModalOverlay open={showMtaStatDetail}>
+            <ModalOverlay open={showMtaStatDetail} label={selectedServerState?.serverName ?? ''}>
               <MTAStatsMail
-                serverState={mailServerStats.find((item) => item?.id === selectedServer[0])}
+                serverState={selectedServerState}
                 closeDialogMail={closeDialogMail}
                 flushQueues={flushQueues}
                 requestInprogress={requestInprogress}
@@ -442,4 +474,4 @@ export const MTAStats = () => {
       </Container>
     </Container>
   );
-}
+};

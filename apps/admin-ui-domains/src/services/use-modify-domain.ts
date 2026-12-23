@@ -28,29 +28,21 @@ export function useModifyDomain(domainId: string | undefined) {
     onSuccess: async () => {
       if (domainId) {
         await flushCache('domain', 'id', domainId);
-        queryClient.invalidateQueries({ queryKey: domainByIdKey(domainId, 1) });
-        queryClient.invalidateQueries({ queryKey: domainByIdKey(domainId, 0) });
-        queryClient.invalidateQueries({ queryKey: domainQueryKeys.quota(domainId) });
+        void queryClient.invalidateQueries({ queryKey: domainByIdKey(domainId, 1) });
+        void queryClient.invalidateQueries({ queryKey: domainByIdKey(domainId, 0) });
+        void queryClient.invalidateQueries({ queryKey: domainQueryKeys.quota(domainId) });
       }
       createSnackbar({
-        key: 'success',
         severity: 'success',
         label: t('label.change_save_success_msg', 'The change has been saved successfully'),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
     },
     onError: (error: Error) => {
       createSnackbar({
-        key: 'error',
         severity: 'error',
         label: error?.message
           ? error.message
           : t('label.something_wrong_error_msg', 'Something went wrong. Please try again.'),
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
     },
   });

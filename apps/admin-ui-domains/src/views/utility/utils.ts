@@ -973,39 +973,6 @@ export const GalServerTableheaders = (t: TFunction): Array<any> => [
   },
 ];
 
-export const MessageTableHeaders = (t: TFunction): Array<object> => [
-  {
-    id: 'date_time',
-    label: t('label.date_time', 'Date & Time'),
-    bold: true,
-    width: '15%',
-  },
-  {
-    id: 'sender',
-    label: t('label.sender', 'Sender'),
-    bold: true,
-    width: '25%',
-  },
-  {
-    id: 'subject',
-    label: t('label.subject', 'Subject'),
-    bold: true,
-    width: '25%',
-  },
-  {
-    id: 'score',
-    label: t('label.score', 'Score'),
-    bold: true,
-    width: '10%',
-  },
-  {
-    id: 'reason',
-    label: t('label.reason', 'Reason'),
-    bold: true,
-    width: '25%',
-  },
-];
-
 export const localeList = (t: TFunction): SelectItem[] => [
   {
     label: t('locale.label_english', { value: 'English', defaultValue: 'English - {{value}}' }),
@@ -1425,7 +1392,7 @@ export const getFormatedShortDate = (date: Date): any => {
 
 export const copyTextToClipboard = (text: string): void => {
   if (navigator) {
-    navigator.clipboard.writeText(text);
+    void navigator.clipboard.writeText(text);
   }
 };
 
@@ -1542,6 +1509,10 @@ export const TwoFactorPolicyArray = (t: TFunction): TwoFactorPolicy[] => [
     keyToGet: 'WebUI',
   },
   {
+    label: t('domain.legacy_web_ui', 'Legacy Web UI'),
+    keyToGet: 'ZmWebUI',
+  },
+  {
     label: t('domain.mobile_apps', 'Mobile Apps'),
     keyToGet: 'MobileApp',
   },
@@ -1558,6 +1529,10 @@ export const TwoFactorPolicyArray = (t: TFunction): TwoFactorPolicy[] => [
     keyToGet: 'Dav',
   },
   {
+    label: t('domain.cli', 'CLI'),
+    keyToGet: 'Cli',
+  },
+  {
     label: t('domain.pop', 'POP'),
     keyToGet: 'Pop3',
   },
@@ -1566,14 +1541,16 @@ export const TwoFactorPolicyArray = (t: TFunction): TwoFactorPolicy[] => [
     keyToGet: 'Imap',
   },
   {
-    label: t('domain.smtp', 'SMTP'),
+    label: t('domain.smtpsoap', 'SMTP/SOAP'),
     keyToGet: 'Smtp',
   },
 ];
 
 export const generateRandomString = (length = 10): string => {
   const bytes = crypto.getRandomValues(new Uint8Array(Math.ceil(length / 2)));
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('').substring(0, length);
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0'))
+    .join('')
+    .substring(0, length);
 };
 
 export const BytesToGB = (data: any): any => divide(data || 0, 1024 ** 3);

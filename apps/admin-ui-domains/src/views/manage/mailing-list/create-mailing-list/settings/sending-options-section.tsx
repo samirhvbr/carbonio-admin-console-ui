@@ -18,7 +18,7 @@ import {
   useSnackbar,
 } from '@zextras/ui-components';
 import { sortedUniq, uniq } from 'lodash-es';
-import { type ChangeEvent, type FC, useContext, useState } from 'react';
+import { type ChangeEvent, type FC, useContext, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ALL, EMAIL, GRP, PUB } from '../../../../../constants';
@@ -29,6 +29,7 @@ import { parseEmailInput } from '../parse-email-input';
 
 export const SendingOptionsSection: FC = () => {
   const { t } = useTranslation();
+  const headingId = useId();
   const createSnackbar = useSnackbar();
   const { mailingListDetail, setMailingListDetail } = useContext(MailingListContext);
   const grantType = mailingListDetail?.ownerGrantEmailType;
@@ -85,25 +86,17 @@ export const SendingOptionsSection: FC = () => {
     const parsed = parseEmailInput(grantEmailItem);
     if (parsed.type === 'undefined') {
       createSnackbar({
-        key: 'error',
         severity: 'error',
         label: `${t('label.invalid_email_address', 'Invalid email address')} ${grantEmailItem}`,
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
       return;
     }
     if (parsed.type === 'invalid') {
       createSnackbar({
-        key: 'error',
         severity: 'error',
         label: `${t('label.invalid_email_address', 'Invalid email address')} ${
           parsed.firstInvalid
         }`,
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
       return;
     }
@@ -135,7 +128,7 @@ export const SendingOptionsSection: FC = () => {
         size="medium"
         weight="light"
         key={item?.id}
-        color="#828282"
+        color="secondary"
         onClick={(): void => {
           setSelectedGrantEmail([item]);
         }}
@@ -153,7 +146,7 @@ export const SendingOptionsSection: FC = () => {
         </Container>
       </ListRow>
       <Row padding={{ top: 'large' }}>
-        <ds-text as="h3" size="small" weight="bold" color="gray0">
+        <ds-text as="h3" size="small" weight="bold" color="gray0" id={headingId}>
           {t('label.sending_options', 'Sending Options')}
         </ds-text>
       </Row>
@@ -177,6 +170,8 @@ export const SendingOptionsSection: FC = () => {
           orientation="horizontal"
           padding={{ top: 'large', right: 'small' }}
           width="100%"
+          role="group"
+          aria-labelledby={headingId}
         >
           <Row mainAlignment="flex-start" width="65%" crossAlignment="flex-start">
             <ComboboxInput

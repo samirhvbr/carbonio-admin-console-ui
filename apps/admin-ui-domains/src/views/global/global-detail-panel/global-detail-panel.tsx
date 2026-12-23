@@ -117,15 +117,11 @@ const GlobalDetailPanelContent = ({
       ) {
         setTimeout(() => {
           createSnackbar({
-            key: 'success',
             severity: 'success',
             label: t(
               'label.mandatory_disclaimer_are_enable_for_all_domain',
               'The mandatory disclaimers are enabled for all domains',
             ),
-            autoHideTimeout: 2000,
-            hideButton: true,
-            replace: true,
           });
         }, 2000);
       }
@@ -136,15 +132,11 @@ const GlobalDetailPanelContent = ({
       ) {
         setTimeout(() => {
           createSnackbar({
-            key: 'success',
             severity: 'success',
             label: t(
               'label.mandatory_disclaimer_are_enable_only_for_outbound_deliveries',
               'The mandatory disclaimers are enabled only for outbound deliveries',
             ),
-            autoHideTimeout: 3000,
-            hideButton: true,
-            replace: true,
           });
         }, 4000);
       }
@@ -308,7 +300,7 @@ export const GlobalDetailPanel = () => {
 
   if (isPending) {
     return (
-      <Container background="white" mainAlignment="flex-start">
+      <Container background="gray6" mainAlignment="flex-start">
         <Container mainAlignment="center" height="calc(100vh - 12.5rem)">
           <ds-spinner></ds-spinner>
         </Container>

@@ -51,7 +51,7 @@ async function expectAntivirusDefinitionsSectionVisible() {
   await expect.element(page.getByText('Disable Virus Check')).toBeVisible();
   await expect.element(page.getByText('Definition Mirrors')).toBeVisible();
   await expect.element(page.getByText('Antivirus Mirrors')).toBeVisible();
-  await expect.element(page.getByText('Definition Update Frenquency')).toBeVisible();
+  await expect.element(page.getByText('Definition Update Frequency')).toBeVisible();
 }
 
 async function expectAntivirusWarningsSwitchesVisible() {
@@ -84,6 +84,21 @@ describe('MTAAntiVirusAndAntiSpam', () => {
     await setupBrowserTest(<MTAAntiVirusAndAntiSpam />, { grantRights: 'config' });
 
     await expect.element(page.getByText('Antivirus & Antispam', { exact: true })).toBeVisible();
+  });
+
+  it('names each definition row and its table', async () => {
+    await setupBrowserTest(<MTAAntiVirusAndAntiSpam />, { grantRights: 'config' });
+
+    for (const name of ['Definition Mirrors', 'Additional Virus Definition']) {
+      await expect
+        .element(
+          page
+            .getByRole('group', { name, exact: true })
+            .getByRole('button', { name: 'Add', exact: true }),
+        )
+        .toBeVisible();
+      await expect.element(page.getByRole('table', { name, exact: true })).toBeVisible();
+    }
   });
 
   it('renders the Antispam section with all controls', async () => {

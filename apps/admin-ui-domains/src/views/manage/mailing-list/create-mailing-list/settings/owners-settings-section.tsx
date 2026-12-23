@@ -17,7 +17,7 @@ import {
   useSnackbar,
 } from '@zextras/ui-components';
 import { sortedUniq, uniq } from 'lodash-es';
-import { type FC, useContext, useState } from 'react';
+import { type FC, useContext, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useGalEmailSearch } from '../../edit-distribution-list/use-gal-email-search';
@@ -27,6 +27,7 @@ import { parseEmailInput } from '../parse-email-input';
 
 export const OwnersSettingsSection: FC = () => {
   const { t } = useTranslation();
+  const headingId = useId();
   const createSnackbar = useSnackbar();
   const { mailingListDetail, setMailingListDetail } = useContext(MailingListContext);
   const ownersList = mailingListDetail?.owners ?? [];
@@ -59,7 +60,7 @@ export const OwnersSettingsSection: FC = () => {
         size="medium"
         weight="light"
         key={item?.id}
-        color="#828282"
+        color="secondary"
         onClick={(): void => {
           setSelectedDistributionListOwner([item]);
         }}
@@ -74,25 +75,17 @@ export const OwnersSettingsSection: FC = () => {
     const parsed = parseEmailInput(member);
     if (parsed.type === 'undefined') {
       createSnackbar({
-        key: 'error',
         severity: 'error',
         label: `${t('label.invalid_email_address', 'Invalid email address')} ${member}`,
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
       return;
     }
     if (parsed.type === 'invalid') {
       createSnackbar({
-        key: 'error',
         severity: 'error',
         label: `${t('label.invalid_email_address', 'Invalid email address')} ${
           parsed.firstInvalid
         }`,
-        autoHideTimeout: 3000,
-        hideButton: true,
-        replace: true,
       });
       return;
     }
@@ -124,12 +117,12 @@ export const OwnersSettingsSection: FC = () => {
         </Container>
       </ListRow>
       <Row padding={{ top: 'large' }}>
-        <ds-text as="h3" size="small" weight="bold">
+        <ds-text as="h3" size="small" weight="bold" id={headingId}>
           {t('label.owners_settings_lbl', 'Owners’ Settings')}
         </ds-text>
       </Row>
       <Row padding={{ top: 'small', bottom: 'medium' }}>
-        <ds-text as="p" size="small" weight="light" color="#828282" overflow="break-word">
+        <ds-text as="p" size="small" weight="light" color="secondary" overflow="break-word">
           {t(
             'label.owners_description_msg_1',
             'Owners can add and remove members, change displayname and description, change list visibility (ie. to hide in gal), change the ownership, modify the subscription/unsubscription behaviour.',
@@ -144,6 +137,8 @@ export const OwnersSettingsSection: FC = () => {
           orientation="horizontal"
           padding={{ top: 'large', right: 'small' }}
           width="100%"
+          role="group"
+          aria-labelledby={headingId}
         >
           <Row mainAlignment="flex-start" width="65%" crossAlignment="flex-start">
             <ComboboxInput

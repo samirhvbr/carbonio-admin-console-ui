@@ -6,7 +6,7 @@
 
 import type { RowSelectionState } from '@tanstack/react-table';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useDataTable } from '../create-data-table';
@@ -64,7 +64,7 @@ function JobHarness({ job, onCancel, onRetryFailed, onDismiss, onTable }: JobHar
     (state) => state.rowSelection,
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     onTable(table);
   }, [table, onTable]);
 
@@ -153,7 +153,7 @@ describe('DataTableBulkJob', () => {
     await act(async () => {
       getTable()?.getRowModel().rows[0].toggleSelected(true);
     });
-    expect(Object.keys(getTable()?.atoms.rowSelection.get() ?? {}).length).toBe(1);
+    expect(Object.keys(getTable()?.atoms.rowSelection.get() ?? {})).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(getTable()?.atoms.rowSelection.get()).toEqual({});

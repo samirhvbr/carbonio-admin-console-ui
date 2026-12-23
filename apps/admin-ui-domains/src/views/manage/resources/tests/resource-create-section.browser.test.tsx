@@ -9,13 +9,13 @@ import { type ReactElement,useEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 
-import { ResourceCreateSection } from '../resource-create-section';
 import {
   RESOURCE_TYPE,
   SCHEDULE_POLICY_TYPE,
   STATUS,
   TRUE_FALSE,
-} from '../resource-edit-detail-view';
+} from '../resource-constants';
+import { ResourceCreateSection } from '../resource-create-section';
 import { ResourceFormContext } from '../resource-form-context';
 import { useCreateResourceForm } from '../use-create-resource-form';
 
@@ -26,7 +26,7 @@ const COS_LIST = [
 
 function setup(ui: ReactElement) {
   const queryClient = getQueryClient();
-  queryClient.setQueryData(['cos', 'list', '', 0, 0], {
+  queryClient.setQueryData(['cos', 'list', '', null, 0, 0, null, null, null], {
     cos: COS_LIST,
     searchTotal: COS_LIST.length,
     more: false,
